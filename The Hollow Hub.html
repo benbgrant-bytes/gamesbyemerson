@@ -1,0 +1,4006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>THE HOLLOW HUB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,400;0,600;0,800;1,400&family=Barlow+Condensed:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --lamp:#e8c07a;
+    --paper:#d9cdb4;
+    --rust:#8c3a2b;
+    --moss:#6d7355;
+    --dim:#7a7266;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#000;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;
+    font-family:'Barlow Condensed',ui-sans-serif,system-ui,sans-serif;color:var(--paper);
+    -webkit-font-smoothing:antialiased}
+  canvas{display:block;position:fixed;inset:0;outline:none;touch-action:none}
+
+  #hud{position:fixed;inset:0;pointer-events:none;user-select:none}
+
+  #counter{position:absolute;top:16px;left:24px;line-height:.8}
+  #counter .n{font-family:'Bitter',Georgia,serif;font-weight:800;font-size:74px;
+    color:var(--lamp);text-shadow:0 0 28px rgba(232,192,122,.3)}
+  #counter .of{font-size:15px;letter-spacing:.06em;color:var(--dim);margin-left:4px}
+
+  #vitals{position:absolute;bottom:26px;left:24px;width:200px}
+  .bar{height:7px;background:rgba(255,255,255,.07);margin-bottom:7px;position:relative;
+    border-left:2px solid rgba(0,0,0,.65)}
+  .bar i{position:absolute;top:0;bottom:0;left:0;display:block;transition:width .18s linear}
+  #hp i{background:var(--rust)}
+  #sta i{background:var(--moss);opacity:.7}
+  #vitals .lbl{font-size:12px;letter-spacing:.14em;color:var(--dim)}
+
+  #keys{position:absolute;bottom:26px;right:24px;text-align:right;font-size:17px;
+    color:var(--lamp);white-space:pre-line;line-height:1.3}
+
+  #prompt{position:absolute;left:50%;top:57%;transform:translateX(-50%);white-space:nowrap;
+    font-size:19px;letter-spacing:.02em;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .1s}
+  #prompt b{color:var(--lamp);font-weight:500}
+
+  #sub{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:min(620px,80vw);
+    text-align:center;font-family:'Bitter',Georgia,serif;font-style:italic;font-size:19px;
+    line-height:1.45;color:#f0e6d2;text-shadow:0 2px 12px #000;opacity:0;transition:opacity .45s}
+
+  #lookhint{position:absolute;top:22px;left:50%;transform:translateX(-50%);font-size:14px;
+    letter-spacing:.08em;color:var(--dim);opacity:0;transition:opacity .4s}
+
+  #cross{position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;
+    background:rgba(230,220,200,.5);border-radius:50%}
+
+  #hurt{position:absolute;inset:0;opacity:0;transition:opacity .3s;
+    box-shadow:inset 0 0 190px 60px rgba(120,20,12,.85)}
+  #stare{position:absolute;inset:0;opacity:0;transition:opacity .2s;
+    box-shadow:inset 0 0 250px 90px rgba(150,64,10,.55)}
+  #near{position:absolute;inset:0;opacity:0;
+    box-shadow:inset 0 0 220px 70px rgba(90,12,16,.9)}
+
+  .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;background:radial-gradient(ellipse at 50% 44%,#141009 0%,#000 74%);
+    text-align:center;padding:32px;z-index:20}
+  .screen.hide{display:none}
+  .screen h1{font-family:'Bitter',Georgia,serif;font-weight:800;font-size:clamp(46px,9vw,102px);
+    letter-spacing:-.02em;line-height:.9}
+  .screen h1 small{display:block;font-family:'Barlow Condensed',sans-serif;font-weight:400;
+    font-size:16px;letter-spacing:.42em;color:var(--lamp);margin-top:16px;text-indent:.42em}
+  .screen p{max-width:52ch;font-size:17px;line-height:1.5;color:#a99f8d;margin-top:26px}
+  .keycaps{display:flex;flex-wrap:wrap;gap:9px 16px;justify-content:center;margin-top:26px;
+    font-size:14px;color:var(--dim)}
+  .keycaps span{display:inline-flex;gap:6px;align-items:center}
+  kbd{font-size:13px;padding:2px 8px;border:1px solid #4a423a;color:var(--paper);background:#151210}
+  button{pointer-events:auto;margin-top:32px;font-family:'Bitter',Georgia,serif;font-weight:600;
+    font-size:20px;padding:13px 42px;color:#0a0806;background:var(--lamp);border:0;cursor:pointer;
+    transition:background .15s}
+  button:hover,button:focus-visible{background:#fff;outline:2px solid var(--lamp);outline-offset:4px}
+  #dead h1{color:var(--rust)}
+  .cause{font-family:'Bitter',Georgia,serif;font-style:italic;font-size:21px;color:#c8bca6;margin-top:20px}
+  .stat{font-size:15px;color:var(--dim);margin-top:10px;letter-spacing:.05em}
+  /* ---------------- touch controls ---------------- */
+  #touch{position:fixed;inset:0;z-index:12;pointer-events:none}
+  #touch.hide{display:none}
+  #stick{position:absolute;width:132px;height:132px;border-radius:50%;
+    border:1px solid rgba(217,205,180,.22);background:rgba(10,8,5,.3);
+    opacity:0;transition:opacity .18s;transform:translate(-50%,-50%)}
+  #stick.on{opacity:1}
+  #knob{position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;
+    margin:-28px 0 0 -28px;background:rgba(232,192,122,.5);
+    border:1px solid rgba(232,192,122,.75)}
+  #btnAct{position:absolute;right:26px;bottom:calc(34px + env(safe-area-inset-bottom,0px));width:104px;height:104px;border-radius:50%;
+    pointer-events:auto;margin:0;padding:8px;font-family:'Barlow Condensed',sans-serif;
+    font-size:15px;font-weight:600;line-height:1.15;letter-spacing:.04em;text-transform:uppercase;
+    color:#0a0806;background:rgba(232,192,122,.9);border:0;
+    display:flex;align-items:center;justify-content:center;text-align:center}
+  #btnAct.idle{background:rgba(120,110,92,.28);color:rgba(217,205,180,.45)}
+  #btnAct:active{background:#fff}
+  #btnRun{position:absolute;right:150px;bottom:calc(52px + env(safe-area-inset-bottom,0px));width:76px;height:76px;border-radius:50%;
+    pointer-events:auto;margin:0;padding:0;font-family:'Barlow Condensed',sans-serif;
+    font-size:14px;font-weight:600;letter-spacing:.14em;
+    color:rgba(217,205,180,.75);background:rgba(10,8,5,.42);
+    border:1px solid rgba(217,205,180,.28)}
+  #btnRun.on{background:rgba(109,115,85,.75);color:#0a0806;border-color:transparent}
+
+  /* tighter HUD on small screens */
+  @media (max-width:760px){
+    #counter{top:10px;left:14px}
+    #counter .n{font-size:50px}
+    #vitals{left:14px;bottom:auto;top:78px;width:132px}
+    #vitals .lbl{font-size:10px}
+    #keys{right:14px;top:14px;bottom:auto}
+    #prompt{top:auto;bottom:150px;font-size:16px}
+    #sub{bottom:22%;font-size:16px;width:86vw}
+    .screen p{font-size:16px}
+    .screen h1 small{font-size:13px;letter-spacing:.3em}
+  }
+
+  /* ---------------- jumpscares ---------------- */
+  #scare{display:none;position:fixed;inset:0;z-index:25;background:#000;overflow:hidden}
+  #scare canvas{display:block;width:100%;height:100%}
+  #scare.go{animation:scarein .95s cubic-bezier(.2,.9,.3,1) forwards}
+  @keyframes scarein{
+    0%{opacity:0;transform:scale(.46) translate(0,0)}
+    7%{opacity:1;transform:scale(1.06) translate(-9px,7px)}
+    15%{transform:scale(1.01) translate(8px,-6px)}
+    23%{transform:scale(1.09) translate(-7px,-8px)}
+    31%{transform:scale(1.03) translate(6px,7px)}
+    42%{transform:scale(1.12) translate(-8px,5px)}
+    56%{transform:scale(1.05) translate(7px,-7px)}
+    70%{transform:scale(1.14) translate(-5px,6px)}
+    85%{transform:scale(1.08) translate(6px,4px)}
+    100%{opacity:1;transform:scale(1.2) translate(0,0)}
+  }
+  @media (prefers-reduced-motion: reduce){
+    #scare.go{animation:none;opacity:1}
+  }
+
+  #fade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .45s;pointer-events:none}
+  #white{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+  #crash{display:none;position:fixed;left:0;right:0;bottom:0;z-index:40;padding:12px 18px;
+    background:#3a1210;color:#ffd9d2;font-size:14px;letter-spacing:.02em;border-top:1px solid #7a2a22}
+  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    background:#000;color:var(--dim);font-size:14px;letter-spacing:.32em;z-index:30}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+
+<div id="hud">
+  <div id="counter"><span class="n">&mdash;</span><span class="of">/ 100</span></div>
+  <div id="vitals">
+    <div class="bar" id="hp"><i style="width:100%"></i></div>
+    <div class="bar" id="sta"><i style="width:100%"></i></div>
+    <div class="lbl">condition &middot; breath</div>
+  </div>
+  <div id="keys"></div>
+  <div id="cross"></div>
+  <div id="prompt"></div>
+  <div id="sub"></div>
+  <div id="hurt"></div>
+  <div id="stare"></div>
+  <div id="near"></div>
+  <div id="fade"></div>
+  <div id="white"></div>
+  <div id="lookhint">Hold the mouse and drag to look &middot; arrow keys turn</div>
+</div>
+
+<div id="touch" class="hide">
+  <div id="stick"><div id="knob"></div></div>
+  <button id="btnRun" type="button">RUN</button>
+  <button id="btnAct" type="button"><span>&middot;</span></button>
+</div>
+
+<div id="scare"><canvas id="scarecv"></canvas></div>
+
+<div class="screen" id="title">
+  <h1>THE HOLLOW HUB<small>bonus floors</small></h1>
+  <p>A room with a couch in it, and two doors on the far wall. One of them is
+  open. Behind it there are a hundred floors of castle, numbered 1 to 100, and
+  nothing in them wants you to reach the end.</p>
+  <p style="margin-top:14px">The rules you know still hold. Open the door, search
+  what is in the room, and get into a wardrobe when the lamps start to go. But
+  check the wardrobe first: the <b style="color:#d9cdb4">Understudy</b> stands in
+  for a hiding place, and the clawed ones that will not sit still already have
+  something in them.
+  On floor 100 something is sitting on a throne.</p>
+  <div class="keycaps">
+    <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</span>
+    <span>mouse or <kbd>&larr;</kbd><kbd>&rarr;</kbd><kbd>&uarr;</kbd><kbd>&darr;</kbd> look</span>
+    <span><kbd>Shift</kbd> run</span>
+    <span><kbd>E</kbd> open, search, hide</span>
+    <span><kbd>Esc</kbd> release the mouse</span>
+  </div>
+  <p class="stat" id="touchhow" style="display:none;margin-top:20px">
+    On a phone: left thumb to walk, drag the right side to look,
+    the big button opens doors and hides you.</p>
+  <button id="startBtn">Sit down</button>
+  <p class="stat" style="margin-top:22px">Keyboard and mouse required. Sound on is better.</p>
+</div>
+
+<div class="screen hide" id="dead">
+  <h1>YOU DIED</h1>
+  <div class="cause"></div>
+  <div class="stat"></div>
+  <button id="againBtn">Back to the hub</button>
+</div>
+
+<div class="screen hide" id="won">
+  <h1>OUT</h1>
+  <div class="cause">The golden door shuts behind you and the hub is quiet again.<br>
+  The Kingsman keeps his chair. For now.</div>
+  <div class="stat"></div>
+  <button id="wonBtn">Back to the hub</button>
+</div>
+
+<div id="loading">BUILDING THE CASTLE</div>
+<div id="crash"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+
+/* ================================ config ================================ */
+/* The geometry numbers are carried straight over from the chapters: same wall
+   height, same door, same ceiling, same eye height, same walking speeds. The
+   castle has to measure the same as the hotel, the courtyard and the tunnels. */
+const CFG = {
+  H:5.0, DW:2.0, DH:3.2, T:0.25,
+  TOTAL:101,             // the hub, then a hundred castle floors
+  EYE:1.62, AJAR:0.46, CLATTER_HOLD:1.5,
+  WALK:4.3, RUN:7.2, ACC:14, SENS:0.0022,
+  // the bonus floors count from 1 again, which is what makes them floors
+  // rather than a fourth chapter. Room 0 is the hub and carries no number.
+  PLAQUE:1,
+  HUB:0,
+  KINGS_ROOM:100,        // floor 100: the throne room, and nothing beyond it
+  LOCKERS:15,            // fifteen in the throne room, one golden key between them
+  KS_SPEED:4.30,         // Kingsman: faster than a walk, slower than a sprint
+  KS_CLOSE:3.90,         // eases off at knife range so it cannot pin you in a corner
+  KS_REACH:2.2,
+  THRONE_IN:3.0,         // how far past the door before it shuts and he rises
+  // the prison
+  CELL_EVERY:5,          // a barred cell every fifth floor, on the right
+  CELL_W:5.2,            // how much of the room's width the cell takes
+  BAR_GAP:0.8,           // dead ground at the bars. Wider than one frame of running,
+                         // or you could step straight through them at low frame rates
+  KP_SPEED:4.45,         // Keeper, mid chase
+  KP_CLOSE:4.05,
+  KP_REACH:2.15,
+  CHASES:[[25,35],[75,85]],
+  UNDER_DMG:34,          // what the Understudy costs you for trying to hide in it
+  UNDER_RATE:0.11,       // how often a floor has one. Not every floor.
+  WARN:5.0,              // seconds of flicker before Ram or Volley runs the corridor
+  DARK_RANGE:3.4,        // unused here, but the lighting code is carried over verbatim
+  REACH:3.1, AIM:0.30    // interaction distance and how precisely you must face it
+};
+
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+/* ================================ audio ================================ */
+const Snd = (function(){
+  let ctx=null, master=null, noiseBuf=null, rumble=null, drone=null;
+  function boot(){
+    if(ctx) return ctx;
+    ctx = new (window.AudioContext||window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value=0.5; master.connect(ctx.destination);
+    const len = ctx.sampleRate*2;
+    noiseBuf = ctx.createBuffer(1,len,ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0); let last=0;
+    for(let i=0;i<len;i++){ const w=Math.random()*2-1; last=(last+0.02*w)/1.02; d[i]=last*3.2; }
+    return ctx;
+  }
+  function env(g,peak,a,dcy){ const t=ctx.currentTime;
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(peak,t+a);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+a+dcy); }
+  function noise(){ const s=ctx.createBufferSource(); s.buffer=noiseBuf; s.loop=true; return s; }
+
+  return {
+    resume(){ boot(); if(ctx.state==="suspended") ctx.resume(); },
+    creak(){ boot(); const s=noise(), f=ctx.createBiquadFilter(), g=ctx.createGain();
+      f.type="bandpass"; f.Q.value=9;
+      f.frequency.setValueAtTime(300,ctx.currentTime);
+      f.frequency.exponentialRampToValueAtTime(950,ctx.currentTime+0.5);
+      s.connect(f); f.connect(g); g.connect(master);
+      env(g,0.26,0.04,0.55); s.start(); s.stop(ctx.currentTime+0.75); },
+    thud(v){ boot(); const o=ctx.createOscillator(), g=ctx.createGain(); o.type="sine";
+      o.frequency.setValueAtTime(155,ctx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(38,ctx.currentTime+0.3);
+      o.connect(g); g.connect(master); env(g,v||0.7,0.01,0.36);
+      o.start(); o.stop(ctx.currentTime+0.55); },
+    bell(){ boot(); [880,1320,1760].forEach(function(fr,i){
+      const o=ctx.createOscillator(), g=ctx.createGain();
+      o.type="triangle"; o.frequency.value=fr; o.connect(g); g.connect(master);
+      env(g,0.15/(i+1),0.005,0.9); o.start(); o.stop(ctx.currentTime+1.1); }); },
+    hiss(){ boot(); const s=noise(), f=ctx.createBiquadFilter(), g=ctx.createGain();
+      f.type="highpass"; f.frequency.value=2400;
+      s.connect(f); f.connect(g); g.connect(master);
+      env(g,0.2,0.12,1.1); s.start(); s.stop(ctx.currentTime+1.4); },
+    startRumble(){ boot(); if(rumble) return;
+      const s=noise(), f=ctx.createBiquadFilter(), g=ctx.createGain();
+      f.type="lowpass"; f.frequency.value=140; g.gain.value=0.0001;
+      s.connect(f); f.connect(g); g.connect(master); s.start();
+      g.gain.exponentialRampToValueAtTime(0.5, ctx.currentTime+4.4);
+      rumble={s:s,g:g}; },
+    stopRumble(){ if(!rumble) return; const r=rumble; rumble=null;
+      r.g.gain.cancelScheduledValues(ctx.currentTime);
+      r.g.gain.setValueAtTime(Math.max(0.0002,r.g.gain.value), ctx.currentTime);
+      r.g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+0.6);
+      setTimeout(function(){ try{ r.s.stop(); }catch(e){} }, 900); },
+    droneStart(){ boot(); if(drone) return;
+      const s=noise(), f=ctx.createBiquadFilter(), g=ctx.createGain();
+      f.type="lowpass"; f.frequency.value=260; g.gain.value=0.0001;
+      s.connect(f); f.connect(g); g.connect(master); s.start();
+      drone={s:s,g:g,f:f}; },
+    droneSet(v){ if(!drone) return;
+      drone.g.gain.setTargetAtTime(Math.max(0.0001,v), ctx.currentTime, 0.15);
+      drone.f.frequency.setTargetAtTime(180+v*900, ctx.currentTime, 0.2); },
+    droneStop(){ if(!drone) return; const r=drone; drone=null;
+      r.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.35);
+      setTimeout(function(){ try{ r.s.stop(); }catch(e){} }, 1400); },
+    step(v){ boot(); const o=ctx.createOscillator(), f=ctx.createBiquadFilter(), g=ctx.createGain();
+      o.type="triangle";
+      o.frequency.setValueAtTime(96,ctx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(44,ctx.currentTime+0.11);
+      f.type="lowpass"; f.frequency.value=520;
+      o.connect(f); f.connect(g); g.connect(master);
+      env(g, Math.max(0.02,v*0.55), 0.006, 0.15);
+      o.start(); o.stop(ctx.currentTime+0.25); },
+    burst(){ boot(); const s=noise(), f=ctx.createBiquadFilter(), g=ctx.createGain();
+      f.type="highpass"; f.frequency.value=900;
+      s.connect(f); f.connect(g); g.connect(master);
+      env(g,0.4,0.004,0.5); s.start(); s.stop(ctx.currentTime+0.7); },
+    scream(){ boot(); const o=ctx.createOscillator(), f=ctx.createBiquadFilter(), g=ctx.createGain();
+      o.type="sawtooth";
+      o.frequency.setValueAtTime(900,ctx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(70,ctx.currentTime+0.9);
+      f.type="lowpass"; f.frequency.value=1800;
+      o.connect(f); f.connect(g); g.connect(master);
+      env(g,0.45,0.02,0.95); o.start(); o.stop(ctx.currentTime+1.25); }
+  };
+})();
+
+/* ================================ renderer ================================ */
+const canvas = document.getElementById("c");
+const renderer = new THREE.WebGLRenderer({canvas:canvas, antialias:false, powerPreference:"high-performance"});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.setClearColor(0x0a0808);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x0b0a0c, 0.027);
+
+const camera = new THREE.PerspectiveCamera(74, innerWidth/innerHeight, 0.05, 120);
+camera.rotation.order = "YXZ";
+scene.add(camera);
+
+const amb = new THREE.AmbientLight(0x403a34, 0.82); scene.add(amb);
+
+/* Stone eats light in a way the hotel's wallpaper did not, so the torch is a
+   little stronger and a good deal wider than the one in the tunnels. */
+const torch = new THREE.SpotLight(0xffeccd, 1.3, 29, Math.PI/5.4, 0.5, 1.25);
+camera.add(torch);
+const torchTarget = new THREE.Object3D();
+torchTarget.position.set(0,0,-1);
+camera.add(torchTarget);
+torch.target = torchTarget;
+
+// no sky underground: a rock ceiling closes the whole thing in
+(function(){
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(90, 14, 10),
+    new THREE.MeshBasicMaterial({color:0x07060a, side:THREE.BackSide, fog:false}));
+  scene.add(shell);
+})();
+
+/* Nine of them rather than three. Chapter three gave each room a single lamp,
+   which is fine for a nine unit tunnel and leaves a thirty five unit castle
+   floor pitch black at the far end. These get handed out to whichever sconces
+   are nearest, so a long floor is lit along its whole length. */
+const lamps = [];
+for(let i=0;i<9;i++){ const L=new THREE.PointLight(0xffcf92,0,21,1.5); scene.add(L); lamps.push(L); }
+
+addEventListener("resize", function(){
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+/* ================================ textures ================================ */
+function cv(w,h){ const c=document.createElement("canvas"); c.width=w; c.height=h; return c; }
+
+/* One palette, and it is gray. The chapters banded through seven colours as
+   you walked; a castle is cold stone the whole way down, so the bricks never
+   change and there is no wallpaper anywhere in here. */
+const STONE = {
+  key:"castle", a:"#5b5b60", b:"#66666c", mortar:"rgba(18,18,22,.62)", course:32,
+  ground:"#43434a", blot:"rgba(102,102,110,.26)", lamp:0xffcf92
+};
+
+/* The prison is black brick and only black brick. One tone, one course, no
+   variety and no coloured bands anywhere in it. */
+const JAIL = {
+  key:"prison", a:"#232329", b:"#2a2a31", mortar:"rgba(6,6,9,.78)", course:30,
+  ground:"#1b1b20", blot:"rgba(60,60,68,.2)", lamp:0xdce6f6
+};
+
+function grainOn(g,w,h,amt){
+  const img=g.getImageData(0,0,w,h), d=img.data;
+  for(let i=0;i<d.length;i+=4){ const n=(Math.random()-0.5)*amt; d[i]+=n; d[i+1]+=n; d[i+2]+=n; }
+  g.putImageData(img,0,0);
+}
+
+/* The chapters' wall texture already drew courses of stone with mortar between
+   them, so the castle keeps exactly that and simply never tints it. */
+function brickTex(pal){
+  const c=cv(256,256), g=c.getContext("2d"), ch=pal.course;
+  g.fillStyle=pal.a; g.fillRect(0,0,256,256);
+  for(let y=0,row=0; y<256; y+=ch, row++){
+    const off = (row%2) ? ch : 0;
+    for(let x=-ch; x<256; x+=ch*2){
+      g.fillStyle = ((x+row)%3) ? pal.a : pal.b;
+      g.fillRect(x+off+1, y+1, ch*2-2, ch-2);
+    }
+  }
+  g.strokeStyle=pal.mortar; g.lineWidth=1.6;
+  for(let y=0,row=0; y<256; y+=ch, row++){
+    g.beginPath(); g.moveTo(0,y+0.5); g.lineTo(256,y+0.5); g.stroke();
+    const off=(row%2)?ch:0;
+    for(let x=-ch; x<256; x+=ch*2){
+      g.beginPath(); g.moveTo(x+off+0.5,y); g.lineTo(x+off+0.5,y+ch); g.stroke();
+    }
+  }
+  grainOn(g,256,256,22);
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return t;
+}
+
+/* Flagstones underfoot instead of the tunnels' dirt: big slabs, worn pale in
+   the middle where everything that lives here has walked. */
+function flagTex(pal){
+  const c=cv(256,256), g=c.getContext("2d");
+  g.fillStyle=pal.ground; g.fillRect(0,0,256,256);
+  const S0=64;
+  for(let y=0,row=0; y<256; y+=S0, row++){
+    const off=(row%2)?S0/2:0;
+    for(let x=-S0; x<256+S0; x+=S0){
+      g.fillStyle = ((x/S0+row)%2) ? "#474750" : "#414148";
+      g.fillRect(x+off+2, y+2, S0-4, S0-4);
+      g.fillStyle = "rgba(128,128,138,.10)";
+      g.beginPath(); g.ellipse(x+off+S0/2, y+S0/2, S0*0.3, S0*0.26, 0, 0, 7); g.fill();
+    }
+  }
+  g.strokeStyle="rgba(16,16,20,.6)"; g.lineWidth=2.2;
+  for(let y=0,row=0; y<256; y+=S0, row++){
+    g.beginPath(); g.moveTo(0,y+0.5); g.lineTo(256,y+0.5); g.stroke();
+    const off=(row%2)?S0/2:0;
+    for(let x=-S0; x<256+S0; x+=S0){
+      g.beginPath(); g.moveTo(x+off+0.5,y); g.lineTo(x+off+0.5,y+S0); g.stroke();
+    }
+  }
+  grainOn(g,256,256,26);
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return t;
+}
+
+/* The hub is a room in a house. It is not a floor of the castle and it is not
+   a floor of whatever comes after the castle either, so it gets its own paper,
+   its own boards and its own bulbs, and none of the stone. */
+function housePaperTex(){
+  const c=cv(256,256), g=c.getContext("2d");
+  g.fillStyle="#e9e3d6"; g.fillRect(0,0,256,256);
+  // the faint wide stripe a sitting room tends to have
+  for(let x=0;x<256;x+=32){ g.fillStyle="#f3eee4"; g.fillRect(x,0,16,256); }
+  g.strokeStyle="rgba(176,166,146,.3)"; g.lineWidth=1;
+  for(let x=0;x<256;x+=32){
+    g.beginPath(); g.moveTo(x+0.5,0);    g.lineTo(x+0.5,256);    g.stroke();
+    g.beginPath(); g.moveTo(x+16.5,0);   g.lineTo(x+16.5,256);   g.stroke();
+  }
+  // a scatter of small sprigs, so it reads as paper and not paint
+  g.fillStyle="rgba(170,158,134,.3)";
+  for(let i=0;i<44;i++){
+    const px=Math.random()*256, py=Math.random()*256;
+    g.beginPath(); g.ellipse(px,py,2.4,1.1,Math.random()*3,0,7); g.fill();
+  }
+  grainOn(g,256,256,9);
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return t;
+}
+
+function boardTex(){
+  const c=cv(256,256), g=c.getContext("2d");
+  g.fillStyle="#6b4e31"; g.fillRect(0,0,256,256);
+  const BW=42;
+  for(let y=0;y<256;y+=BW){
+    g.fillStyle = ((y/BW)%2) ? "#725435" : "#66492e";
+    g.fillRect(0,y+1,256,BW-2);
+    g.strokeStyle="rgba(42,28,16,.28)"; g.lineWidth=1.2;
+    for(let k=0;k<5;k++){
+      const yy=y+4+Math.random()*(BW-8);
+      g.beginPath(); g.moveTo(0,yy);
+      g.bezierCurveTo(85,yy+(Math.random()-0.5)*4, 170,yy+(Math.random()-0.5)*4, 256,yy);
+      g.stroke();
+    }
+  }
+  g.strokeStyle="rgba(26,16,9,.6)"; g.lineWidth=2;
+  for(let y=0;y<256;y+=BW){ g.beginPath(); g.moveTo(0,y+0.5); g.lineTo(256,y+0.5); g.stroke(); }
+  grainOn(g,256,256,13);
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return t;
+}
+
+function numberTex(n){
+  const c=cv(128,72), g=c.getContext("2d");
+  g.fillStyle="#241c14"; g.fillRect(0,0,128,72);
+  g.strokeStyle="#8a7550"; g.lineWidth=3; g.strokeRect(5,5,118,62);
+  g.fillStyle="#e6c98c"; g.font="bold 42px Georgia,serif";
+  g.textAlign="center"; g.textBaseline="middle"; g.fillText(String(n),64,39);
+  return new THREE.CanvasTexture(c);
+}
+
+/* A brass name plate for the two doors in the hub. */
+function labelTex(main, sub, dead){
+  const c=cv(512,160), g=c.getContext("2d");
+  g.fillStyle = dead ? "#1b1a18" : "#241c14"; g.fillRect(0,0,512,160);
+  g.strokeStyle = dead ? "#4a443a" : "#8a7550"; g.lineWidth=5; g.strokeRect(7,7,498,146);
+  g.textAlign="center"; g.textBaseline="middle";
+  g.fillStyle = dead ? "#6e675c" : "#e6c98c";
+  g.font = "bold 58px Georgia,serif";
+  g.fillText(main, 256, sub ? 66 : 80);
+  if(sub){
+    g.fillStyle = dead ? "#5c564c" : "#a2906a";
+    g.font = "500 30px 'Barlow Condensed',Helvetica,sans-serif";
+    g.fillText(sub, 256, 120);
+  }
+  return new THREE.CanvasTexture(c);
+}
+
+/* The portrait's canvas: a face in a gilt frame that should not be looked at. */
+function portraitTex(){
+  const c=cv(256,320), g=c.getContext("2d");
+  g.fillStyle="#1a1712"; g.fillRect(0,0,256,320);
+  // a shoulders-and-head sitter, lit from one side
+  const gr=g.createRadialGradient(128,120,10,128,150,180);
+  gr.addColorStop(0,"#5a5042"); gr.addColorStop(1,"#15120e");
+  g.fillStyle=gr; g.fillRect(0,0,256,320);
+  g.fillStyle="#2a2219";
+  g.beginPath(); g.ellipse(128,268,98,78,0,0,7); g.fill();     // shoulders
+  g.fillStyle="#c9bda4";
+  g.beginPath(); g.ellipse(128,150,56,70,0,0,7); g.fill();     // face
+  // the eyes are the whole point: wide, black, and aimed out of the frame
+  g.fillStyle="#f2ecdd";
+  g.beginPath(); g.ellipse(106,140,17,12,0,0,7); g.fill();
+  g.beginPath(); g.ellipse(150,140,17,12,0,0,7); g.fill();
+  g.fillStyle="#07060a";
+  g.beginPath(); g.arc(106,141,9,0,7); g.fill();
+  g.beginPath(); g.arc(150,141,9,0,7); g.fill();
+  // a mouth that is not quite closed
+  g.strokeStyle="#4a3a2a"; g.lineWidth=4; g.lineCap="round";
+  g.beginPath(); g.moveTo(112,192); g.lineTo(144,192); g.stroke();
+  grainOn(g,256,320,18);
+  return new THREE.CanvasTexture(c);
+}
+
+const SHARED_TEX = [];
+/* Two palettes only: gray stone for all hundred castle floors, and the house
+   for the hub. Room 0 is the only one that uses the second. */
+const PAL = (function(){
+  const wt = brickTex(STONE), ct = flagTex(STONE);
+  const hw = housePaperTex(), hf = boardTex();
+  const jw = brickTex(JAIL),  jf = flagTex(JAIL);
+  SHARED_TEX.push(wt, ct, hw, hf, jw, jf);
+  return [
+    { key: STONE.key, lamp: STONE.lamp,
+      wall:  new THREE.MeshLambertMaterial({map:wt}),
+      floor: new THREE.MeshLambertMaterial({map:ct}),
+      ceil:  new THREE.MeshLambertMaterial({color:0x0b0b10}) },
+    { key: "house", lamp: 0xfff2d4,
+      wall:  new THREE.MeshLambertMaterial({map:hw}),
+      floor: new THREE.MeshLambertMaterial({map:hf}),
+      ceil:  new THREE.MeshLambertMaterial({color:0xd6ccb8}) },
+    { key: JAIL.key, lamp: JAIL.lamp, cold:true,
+      wall:  new THREE.MeshLambertMaterial({map:jw}),
+      floor: new THREE.MeshLambertMaterial({map:jf}),
+      ceil:  new THREE.MeshLambertMaterial({color:0x07070a}) }
+  ];
+})();
+
+const MAT = {
+  wall:  PAL[0].wall,
+  floor: PAL[0].floor,
+  ceil:  PAL[0].ceil,
+  wood:  new THREE.MeshLambertMaterial({color:0x50331f}),
+  wood2: new THREE.MeshLambertMaterial({color:0x3a2517}),
+  brass: new THREE.MeshLambertMaterial({color:0xbb9440}),
+  gold:  new THREE.MeshLambertMaterial({color:0xe8c24a, emissive:0x3a2c08}),
+  lockp: new THREE.MeshLambertMaterial({color:0x9a3b2c}),
+  iron:  new THREE.MeshLambertMaterial({color:0x2e3238}),
+  iron2: new THREE.MeshLambertMaterial({color:0x474d55}),
+  stoneM:new THREE.MeshLambertMaterial({color:0x5b5b60}),
+  plaster:new THREE.MeshLambertMaterial({color:0xe4ddcc}),
+  skirt: new THREE.MeshLambertMaterial({color:0xefe8d9}),
+  raw:   new THREE.MeshLambertMaterial({color:0xc9b291}),
+  skin:  new THREE.MeshLambertMaterial({color:0xb4a78e, emissive:0x1a1710}),
+  gum:   new THREE.MeshLambertMaterial({color:0x4a2026, emissive:0x140508}),
+  bark:  new THREE.MeshLambertMaterial({color:0x3b2e22}),
+  off:   new THREE.MeshLambertMaterial({color:0x2c2318}),
+  glow:  new THREE.MeshBasicMaterial({color:0xffdca0}),
+  glow2: new THREE.MeshBasicMaterial({color:0xeaf0ff}),   // the prison's, cold
+  cage:  new THREE.MeshLambertMaterial({color:0x595f66}),
+  glass: new THREE.MeshLambertMaterial({color:0xcfd8e4, emissive:0x2a3340}),
+  dark:  new THREE.MeshBasicMaterial({color:0x04060b}),
+  eye:   new THREE.MeshBasicMaterial({color:0xffb020}),
+  pale:  new THREE.MeshBasicMaterial({color:0xd8d2c4}),
+  white: new THREE.MeshBasicMaterial({color:0xf4f1e6}),
+  ink:   new THREE.MeshLambertMaterial({color:0x0c0c10}),
+  velvet:new THREE.MeshLambertMaterial({color:0x4a1418}),
+  velvet2:new THREE.MeshLambertMaterial({color:0x330e12}),
+  tweed: new THREE.MeshLambertMaterial({color:0x5a5244}),
+  screen:new THREE.MeshBasicMaterial({color:0x1b2a2e}),
+  ember: new THREE.MeshBasicMaterial({color:0xffc34d})
+};
+
+
+/* ================================ level gen ================================ */
+const V2 = THREE.Vector2;
+let rooms = [], world = null, walkBoxes = [], blockers = [];
+
+function boxC(cx,cz,sx,sz){ return {x0:cx-sx/2,x1:cx+sx/2,z0:cz-sz/2,z1:cz+sz/2}; }
+function inBox(b,x,z){ return x>b.x0 && x<b.x1 && z>b.z0 && z<b.z1; }
+function overlaps(a,b,eps){
+  return Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0) > eps &&
+         Math.min(a.z1,b.z1)-Math.max(a.z0,b.z0) > eps;
+}
+function orientedBox(pos, along, w, dpth){
+  // along is a unit V2; w spans along it, dpth spans perpendicular
+  const horiz = Math.abs(along.x) > 0.5;
+  return boxC(pos.x, pos.y, horiz ? w : dpth, horiz ? dpth : w);
+}
+
+/* Each wing has its own four, and each of the four obeys one of the same four
+   rules. The event machine is written against the rule, not the creature, so
+   the prison's living things run down the castle's own code paths. */
+const ARCH = {
+  RAM:"onepass",  LUNGE:"onepass",
+  VOLLEY:"fourpass", SKITTER:"fourpass",
+  PORTRAIT:"stare",  IRIS:"stare",
+  CLATTER:"behind",  MUTTER:"behind"
+};
+function arch(k){ return ARCH[k] || ""; }
+function isPass(k){ const a = arch(k); return a==="onepass" || a==="fourpass"; }
+
+function inChase(i){
+  for(let c=0;c<CFG.CHASES.length;c++)
+    if(i >= CFG.CHASES[c][0] && i <= CFG.CHASES[c][1]) return c;
+  return -1;
+}
+
+function generate(seed, wing){
+  wing = wing || "castle";
+  const jail = (wing === "prison");
+  const rng = mulberry32(seed);
+  rooms = [];
+
+  /* Which floors get an Understudy is picked up front, so the closets can be
+     laid out knowing one of them is going to be a liar. */
+  const upick = mulberry32(seed ^ 0x51a7be3d);
+  const underFloors = {};
+  for(let i=4;i<CFG.KINGS_ROOM-1;i++){
+    if(upick() < CFG.UNDER_RATE) underFloors[i] = true;
+  }
+  underFloors[5] = true;                      // the one that teaches it
+
+  // a cell block every fifth floor. The room is built wider to carry it, so
+  // the walkable part of the main room stays the size of any other floor.
+  const isCell = function(i){
+    return jail && i>0 && i<CFG.KINGS_ROOM && (i % CFG.CELL_EVERY === 0);
+  };
+  const dimsFor = function(i, r){
+    if(i === CFG.HUB) return {along:30, across:24};
+    if(i === CFG.KINGS_ROOM)
+      return jail ? {along:30, across:24} : {along:44, across:38};
+    if(isCell(i)) return {along:12+r()*4, across:15+r()*3};
+    return {along: 9+r()*7, across: 8+r()*5};
+  };
+
+  let p = new V2(0,0), d = new V2(0,-1);
+  let dims = {along: 12+rng()*3, across: 9+rng()*3};
+
+  for(let i=0;i<CFG.TOTAL;i++){
+    dims = dimsFor(i, rng);
+    const along = dims.along, across = dims.across;
+    const perp = new V2(-d.y, d.x);
+    const center = p.clone().addScaledVector(d, along/2);
+    const sx = Math.abs(d.x)>0.5 ? along : across;
+    const sz = Math.abs(d.x)>0.5 ? across : along;
+    const box = boxC(center.x, center.y, sx, sz);
+
+    const nextDims = dimsFor(i+1, rng);
+    // the hub's door is dead ahead on the far wall, so both plates sit together
+    const cands = (i === CFG.HUB)
+      ? [{nd:d.clone(), t:1.0, bias:0.75}]
+      : [
+          {nd:d.clone(),                         t:1.0,              bias:0.75},
+          {nd:perp.clone(),                      t:0.28+rng()*0.42,  bias:0.22},
+          {nd:perp.clone().multiplyScalar(-1),   t:0.28+rng()*0.42,  bias:0.22}
+        ];
+    let best = null;
+    for(let ci=0; ci<cands.length; ci++){
+      const c = cands[ci];
+      const ep = (c.t===1.0)
+        ? p.clone().addScaledVector(d, along)
+        : p.clone().addScaledVector(d, along*c.t).addScaledVector(c.nd, across/2);
+      const nc = ep.clone().addScaledVector(c.nd, nextDims.along/2);
+      const nsx = Math.abs(c.nd.x)>0.5 ? nextDims.along : nextDims.across;
+      const nsz = Math.abs(c.nd.x)>0.5 ? nextDims.across : nextDims.along;
+      const nbox = boxC(nc.x, nc.y, nsx, nsz);
+      let bad = overlaps(box, nbox, 0.3) ? 3 : 0;
+      for(let k=0;k<rooms.length;k++) if(overlaps(rooms[k].box, nbox, 0.3)) bad++;
+      const score = bad*100 - c.bias*10 - rng()*4;
+      if(!best || score < best.score) best = {score:score, nd:c.nd, t:c.t, ep:ep};
+    }
+
+    const room = {
+      i:i, p:p.clone(), d:d.clone(), perp:perp, along:along, across:across,
+      center:center, box:box,
+      exitPos:best.ep, nd:best.nd, exitT:best.t,
+      // never a locked gate during a chase: the Hollow rule from chapter one
+      locked:(i>4 && i<CFG.KINGS_ROOM && inChase(i)<0 && rng()<0.20),
+      closets:[], furniture:[], events:[],
+      opened:false, eventFired:false, group:null, doorPivot:null, doorAngle:0,
+      pal:0, wastes:[], lockers:[], bulbs:[],
+      under:(!jail && !!underFloors[i]),
+      hub:(i === CFG.HUB),
+      throne:(!jail && i === CFG.KINGS_ROOM),
+      gate:(jail && i !== CFG.HUB),
+      cell:isCell(i), cellOpen:false,
+      sealed:false
+    };
+
+    const nearIn = CFG.T*1.5+0.42, sideIn = CFG.T/2+0.42;
+    const inset = {x0:box.x0+sideIn, x1:box.x1-sideIn, z0:box.z0+sideIn, z1:box.z1-sideIn};
+    if(d.x >  0.5) inset.x0 = box.x0+nearIn;
+    if(d.x < -0.5) inset.x1 = box.x1-nearIn;
+    if(d.y >  0.5) inset.z0 = box.z0+nearIn;
+    if(d.y < -0.5) inset.z1 = box.z1-nearIn;
+    /* The cell. Two separate walkable boxes with dead ground at the bars
+       between them, bridged only where the opening is, which is exactly how
+       the doorways between rooms already work. No blockers needed, and the
+       gap is wider than one frame of sprinting so you cannot slip through. */
+    if(room.cell){
+      /* Every cell has a way in. Sealing some of them meant floors where you
+         could see drawers and a wardrobe through the bars with no way of ever
+         reaching them, which is not a puzzle, just a tease. */
+      room.cellOpen = true;
+      room.cellGapT = 0.3 + rng()*0.4;
+      const cw = CFG.CELL_W, half = CFG.BAR_GAP/2;
+      const ci = {x0:inset.x0, x1:inset.x1, z0:inset.z0, z1:inset.z1};
+      if(perp.x > 0.5){
+        const barAt = box.x1 - sideIn - cw;
+        ci.x0 = barAt + half; ci.x1 = box.x1 - sideIn;
+        inset.x1 = barAt - half;
+        room.barAxis = "x"; room.barAt = barAt;
+      } else if(perp.x < -0.5){
+        const barAt = box.x0 + sideIn + cw;
+        ci.x1 = barAt - half; ci.x0 = box.x0 + sideIn;
+        inset.x0 = barAt + half;
+        room.barAxis = "x"; room.barAt = barAt;
+      } else if(perp.y > 0.5){
+        const barAt = box.z1 - sideIn - cw;
+        ci.z0 = barAt + half; ci.z1 = box.z1 - sideIn;
+        inset.z1 = barAt - half;
+        room.barAxis = "z"; room.barAt = barAt;
+      } else {
+        const barAt = box.z0 + sideIn + cw;
+        ci.z1 = barAt - half; ci.z0 = box.z0 + sideIn;
+        inset.z0 = barAt + half;
+        room.barAxis = "z"; room.barAt = barAt;
+      }
+      room.cellInset = ci;
+    }
+    room.inset = inset;
+
+    if(room.hub){
+      /* The hub has no wardrobes and nothing to search. It is a sitting room
+         with a couch in it, and a second door that does not open. */
+      // three plates on the far wall: the prison on the left, the castle in
+      // the middle, the attic on the right
+      room.attic  = p.clone().addScaledVector(d, along).addScaledVector(perp,  4.4);
+      room.prison = p.clone().addScaledVector(d, along).addScaledVector(perp, -4.4);
+      rooms.push(room);
+      p = best.ep; d = best.nd; dims = nextDims;
+      continue;
+    }
+
+    if(room.throne){
+      /* Fifteen lockers and one golden key. The chapters hid five keys in
+         twenty-six cabinets; this is one key in fifteen, so the search is
+         shorter and the thing walking around is the whole difficulty. */
+      const spots = [];
+      let guard = 0;
+      while(spots.length < CFG.LOCKERS && guard < 4000){
+        guard++;
+        const u = (rng()-0.5)*(along-9), v = (rng()-0.5)*(across-9);
+        const pos = center.clone().addScaledVector(d, u).addScaledVector(perp, v);
+        if(pos.distanceTo(center) < 5.0) continue;      // keep the throne clear
+        let ok = true;
+        for(let q=0;q<spots.length;q++) if(spots[q].pos.distanceTo(pos) < 5.2){ ok=false; break; }
+        if(ok) spots.push({pos:pos, key:false, searched:false, open:0});
+      }
+      // relax the spacing if the room could not fit fifteen at that gap
+      let gap = 5.2;
+      while(spots.length < CFG.LOCKERS && gap > 2.0){
+        gap -= 0.5; guard = 0;
+        while(spots.length < CFG.LOCKERS && guard < 4000){
+          guard++;
+          const u = (rng()-0.5)*(along-7), v = (rng()-0.5)*(across-7);
+          const pos = center.clone().addScaledVector(d, u).addScaledVector(perp, v);
+          if(pos.distanceTo(center) < 4.2) continue;
+          let ok = true;
+          for(let q=0;q<spots.length;q++) if(spots[q].pos.distanceTo(pos) < gap){ ok=false; break; }
+          if(ok) spots.push({pos:pos, key:false, searched:false, open:0});
+        }
+      }
+      // exactly one golden key, and it is never the nearest locker to the door
+      if(spots.length){
+        let far = spots[0], fd = -1;
+        for(let q=0;q<spots.length;q++){
+          const dd = spots[q].pos.distanceTo(best.ep);
+          if(dd > fd && rng() < 0.75){ fd = dd; far = spots[q]; }
+        }
+        if(fd < 0) far = spots[Math.floor(rng()*spots.length)];
+        far.key = true;
+      }
+      room.lockers = spots;
+      rooms.push(room);
+      p = best.ep; d = best.nd; dims = nextDims;
+      continue;
+    }
+
+    /* Wardrobes on the side walls, kept clear of the exit.
+       A floor with an Understudy on it gets a second wardrobe whether it rolled
+       one or not, because the Understudy is going to take one of them and
+       leaving a room with nowhere real to hide would make a pass unsurvivable. */
+    let nCl = rng()<0.35 ? 2 : 1;
+    if(room.under && nCl < 2) nCl = 2;
+    const usedT = [];
+    for(let k=0;k<nCl;k++){
+      let side, t, tries=0;
+      do{
+        side = rng()<0.5 ? perp.clone() : perp.clone().multiplyScalar(-1);
+        t = 0.22+rng()*0.54; tries++;
+      } while(tries<14 && (
+        (Math.abs(side.x-best.nd.x)<0.01 && Math.abs(side.y-best.nd.y)<0.01 && Math.abs(t-best.t)<0.24) ||
+        usedT.some(function(u){ return Math.abs(u-t)<0.22; })
+      ));
+      usedT.push(t);
+      const pos = p.clone().addScaledVector(d, along*t).addScaledVector(side, across/2-0.60);
+      room.closets.push({pos:pos, face:side.clone().multiplyScalar(-1), open:false,
+                         angle:0, pivot:null, under:false, spent:false});
+    }
+
+    /* Mark exactly one of them, and never the last real one. */
+    if(room.under && room.closets.length >= 2){
+      const pick = Math.floor(rng()*room.closets.length);
+      room.closets[pick].under = true;
+    } else {
+      room.under = false;        // not enough wardrobes to spare one
+    }
+
+    // searchable chests
+    const nF = 1 + (rng()<0.5?1:0);
+    for(let k=0;k<nF;k++){
+      let side, t, tries=0;
+      do{
+        side = rng()<0.5 ? perp.clone() : perp.clone().multiplyScalar(-1);
+        t = 0.2+rng()*0.58; tries++;
+      } while(tries<14 && room.closets.some(function(c){
+        return Math.abs(c.face.x+side.x)<0.01 && Math.abs(c.face.y+side.y)<0.01 &&
+               Math.abs(c.pos.distanceTo(p.clone().addScaledVector(d, along*t)
+                 .addScaledVector(side, across/2-0.38))) < 2.0; }));
+      const pos = p.clone().addScaledVector(d, along*t).addScaledVector(side, across/2-0.38);
+      room.furniture.push({pos:pos, face:side.clone().multiplyScalar(-1),
+                           searched:false, key:false, drawers:null});
+    }
+    /* Cell furniture: its own chest and its own wardrobe, so there is a reason
+       to get in there. The main room keeps everything it already had. */
+    if(room.cell){
+      const inward = perp.clone().multiplyScalar(perp.x>0.5||perp.y>0.5 ? -1 : 1);
+      const deep = perp.clone().multiplyScalar(perp.x>0.5||perp.y>0.5 ? 1 : -1);
+      for(let k=0;k<2;k++){
+        const t = 0.26 + k*0.42 + rng()*0.1;
+        const pos = p.clone().addScaledVector(d, along*t)
+                             .addScaledVector(deep, across/2 - 0.5);
+        if(k===0)
+          room.closets.push({pos:pos, face:inward.clone(), open:false, angle:0,
+                             pivot:null, under:false, spent:false, inCell:true});
+        else
+          room.furniture.push({pos:pos, face:inward.clone(), searched:false,
+                               key:false, drawers:null, inCell:true});
+      }
+    }
+
+    /* One key on a locked floor, never two. If the cell has no way in, the key
+       is always in the main room, because a key behind bars you cannot pass is
+       a floor nobody can finish. */
+    if(room.locked){
+      const pool = room.furniture.filter(function(f){
+        return !f.inCell || room.cellOpen;
+      });
+      if(pool.length) pool[Math.floor(rng()*pool.length)].key = true;
+      else room.locked = false;
+    }
+
+    rooms.push(room);
+    p = best.ep; d = best.nd; dims = nextDims;
+  }
+
+  for(let i=0;i<CFG.TOTAL;i++) rooms[i].pal = jail ? 2 : 0;
+  rooms[CFG.HUB].pal = 1;                           // the hub is always the house
+
+  /* Which floor gets which entity. A Toll floor gets the bell and nothing
+     else, the same guarantee Darkness ended up with: one rule at a time. */
+  const r2 = mulberry32(seed ^ 0x9e3779b9);
+  // four passes / one pass / do not look / behind you, in each wing's own cast
+  const K4 = jail ? ["SKITTER","LUNGE","IRIS","MUTTER"]
+                  : ["VOLLEY","RAM","PORTRAIT","CLATTER"];
+  for(let i=2;i<CFG.KINGS_ROOM-1;i++){
+    const roll = r2();
+    if(i>=20 && roll < 0.13)       rooms[i].events.push(K4[0]);
+    else if(roll < 0.25)           rooms[i].events.push(K4[1]);
+    else if(roll < 0.37)           rooms[i].events.push(K4[2]);
+    else if(roll < 0.49)           rooms[i].events.push(K4[3]);
+  }
+
+  // the floors that teach each rule, in the order they are easiest to learn
+  rooms[3].events  = [K4[1]];
+  rooms[6].events  = [K4[3]];
+  rooms[9].events  = [K4[2]];
+  rooms[18].events = [K4[0]];
+
+  /* A chase is the only thing happening while it is happening. Nothing fires
+     on the stretch, nor on the floor just before it, so it starts clean. */
+  if(jail) for(let c=0;c<CFG.CHASES.length;c++){
+    const lo = Math.max(0, CFG.CHASES[c][0]-1), hi = CFG.CHASES[c][1];
+    for(let i=lo;i<=hi && i<CFG.TOTAL;i++) rooms[i].events = [];
+  }
+
+  /* Arc length along the chain of doorways. Anything that chases you through
+     the floors walks this one number instead of trying to find its own way
+     round the furniture. */
+  let sArc = 0;
+  for(let i=0;i<CFG.TOTAL;i++){
+    const r = rooms[i];
+    r.s0 = sArc;
+    r.sLen = Math.max(0.5, Math.hypot(r.exitPos.x-r.p.x, r.exitPos.y-r.p.y));
+    sArc += r.sLen;
+  }
+  // you meet the Understudy on a quiet floor, with nothing else happening
+  rooms[5].events  = [];
+
+  /* Nothing competes with the throne room, and nothing at all happens on the
+     floor before it: you arrive at the golden door with a clear head. */
+  for(let i=CFG.KINGS_ROOM-1; i<=CFG.KINGS_ROOM; i++){
+    if(i<0 || i>=CFG.TOTAL) continue;
+    rooms[i].events = [];
+    rooms[i].locked = false;
+    for(let k=0;k<rooms[i].furniture.length;k++) rooms[i].furniture[k].key = false;
+  }
+  rooms[CFG.HUB].events = [];
+  rooms[CFG.HUB].locked = false;
+  rooms[1].events = [];               // the first floor is just a corridor
+  rooms[1].locked = false;
+}
+
+
+/* ================================ geometry ================================ */
+function wallSegments(a, b, gap, group, mat){
+  const len = Math.hypot(b.x-a.x, b.y-a.y);
+  const dx = (b.x-a.x)/len, dz = (b.y-a.y)/len;
+  const theta = Math.atan2(-dz, dx);
+  const spans = [];
+  if(gap){
+    const g0 = Math.max(0, gap.t*len - CFG.DW/2);
+    const g1 = Math.min(len, gap.t*len + CFG.DW/2);
+    if(g0 > 0.05) spans.push([0,g0,0,CFG.H]);
+    if(len-g1 > 0.05) spans.push([g1,len,0,CFG.H]);
+    spans.push([g0,g1,CFG.DH,CFG.H]);
+  } else spans.push([0,len,0,CFG.H]);
+
+  for(let s=0;s<spans.length;s++){
+    const s0=spans[s][0], s1=spans[s][1], y0=spans[s][2], y1=spans[s][3];
+    const w=s1-s0, h=y1-y0;
+    if(w<=0.03 || h<=0.03) continue;
+    const geo = new THREE.BoxGeometry(w,h,CFG.T);
+    const uv = geo.attributes.uv;
+    for(let k=0;k<uv.count;k++) uv.setXY(k, uv.getX(k)*w/2.6, uv.getY(k)*h/2.6);
+    uv.needsUpdate = true;
+    const m = new THREE.Mesh(geo, mat || MAT.wall);
+    m.position.set(a.x+dx*(s0+w/2), y0+h/2, a.y+dz*(s0+w/2));
+    m.rotation.y = theta;
+    group.add(m);
+  }
+}
+
+function makeDoor(room){
+  const nd = room.nd, ep = room.exitPos;
+  const side = new V2(nd.y, -nd.x);
+  const pivot = new THREE.Object3D();
+  pivot.position.set(ep.x + side.x*CFG.DW/2, 0, ep.y + side.y*CFG.DW/2);
+  pivot.rotation.y = Math.atan2(-side.y, side.x);
+  room.baseRot = pivot.rotation.y;
+
+  // a solid door down here: banded timber on an iron frame. Nothing to see through.
+  const leaf = new THREE.Mesh(new THREE.BoxGeometry(CFG.DW, CFG.DH, 0.16), MAT.wood);
+  leaf.position.set(-CFG.DW/2, CFG.DH/2, 0); pivot.add(leaf);
+  for(let i=0;i<3;i++){
+    const band = new THREE.Mesh(new THREE.BoxGeometry(CFG.DW-0.08, 0.16, 0.2), MAT.iron);
+    band.position.set(-CFG.DW/2, 0.5+i*1.1, 0.02); pivot.add(band);
+    for(const sx of [-1,1]){
+      const rv = new THREE.Mesh(new THREE.SphereGeometry(0.05,5,4), MAT.brass);
+      rv.position.set(-CFG.DW/2 + sx*(CFG.DW/2-0.18), 0.5+i*1.1, 0.13); pivot.add(rv);
+    }
+  }
+  const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,CFG.DH-0.2,6), MAT.iron2);
+  hinge.position.set(-0.06, CFG.DH/2, 0); pivot.add(hinge);
+  const latch = new THREE.Mesh(new THREE.BoxGeometry(0.14,0.3,0.12), MAT.brass);
+  latch.position.set(-CFG.DW*0.9, 1.15, 0.08); pivot.add(latch);
+
+  if(room.gate){
+    /* The Courtyard's iron gates, carried over bar for bar: you can see
+       straight through them, which is the whole point of a prison. */
+    for(let i=pivot.children.length-1;i>=0;i--) pivot.remove(pivot.children[i]);
+    const bars = 7;
+    for(let i=0;i<bars;i++){
+      const t = (i+0.5)/bars;
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,CFG.DH-0.1,6), MAT.iron);
+      bar.position.set(-CFG.DW*t, (CFG.DH-0.1)/2, 0); pivot.add(bar);
+    }
+    for(const y of [0.12, CFG.DH*0.52, CFG.DH-0.12]){
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(CFG.DW,0.1,0.09), MAT.iron);
+      rail.position.set(-CFG.DW/2, y, 0); pivot.add(rail);
+    }
+    for(let i=0;i<4;i++){
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.075,0.3,4), MAT.iron);
+      sp.position.set(-CFG.DW*(i+0.5)/4, CFG.DH+0.08, 0); pivot.add(sp);
+    }
+    const latch = new THREE.Mesh(new THREE.BoxGeometry(0.14,0.3,0.12), MAT.brass);
+    latch.position.set(-CFG.DW*0.9, 1.15, 0.08); pivot.add(latch);
+    if(room.locked){
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.2,0.34,0.08), MAT.lockp);
+      plate.position.set(-CFG.DW*0.9, 1.5, 0.1); pivot.add(plate);
+    }
+  }
+  else if(room.throne){
+    // the golden door: one big lock, and one key in the room that fits it
+    for(let i=pivot.children.length-1;i>=0;i--) pivot.remove(pivot.children[i]);
+    const leaf2 = new THREE.Mesh(new THREE.BoxGeometry(CFG.DW, CFG.DH, 0.18), MAT.gold);
+    leaf2.position.set(-CFG.DW/2, CFG.DH/2, 0); pivot.add(leaf2);
+    for(let i=0;i<4;i++){
+      const band = new THREE.Mesh(new THREE.BoxGeometry(CFG.DW-0.1, 0.13, 0.22), MAT.iron);
+      band.position.set(-CFG.DW/2, 0.45+i*0.82, 0.02); pivot.add(band);
+    }
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.62,0.62,0.14), MAT.iron2);
+    plate.position.set(-CFG.DW/2, 1.32, 0.13); pivot.add(plate);
+    const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,0.12,10), MAT.dark);
+    hole.rotation.x = Math.PI/2;
+    hole.position.set(-CFG.DW/2, 1.36, 0.21); pivot.add(hole);
+    room.goldHole = hole;
+  } else if(room.locked){
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.2,0.34,0.08), MAT.lockp);
+    plate.position.set(-CFG.DW*0.9, 1.5, 0.1); pivot.add(plate);
+  }
+  room.doorPivot = pivot;
+
+  /* The hub's door carries a name rather than a number, because it is the way
+     into a bonus floor and not the next room along. Everything in the castle
+     is numbered 1 to 100. */
+  const plaque = new THREE.Mesh(
+    room.hub ? new THREE.PlaneGeometry(1.5,0.47) : new THREE.PlaneGeometry(0.72,0.4),
+    new THREE.MeshBasicMaterial({
+      map: room.hub ? labelTex("THE CASTLE", "bonus floors 1 to 100", false)
+                    /* The number on a gate is the floor the gate belongs to,
+                       which is the floor you are standing on and the number on
+                       the counter. It used to be the floor BEYOND the gate, the
+                       way the chapters do it, and that works there because they
+                       open with door 1. Here the hub stands in for door 1, so
+                       no gate was ever numbered 1 and every gate you could see
+                       read one higher than the counter: cells on floors 5, 10,
+                       15 looked like 6, 11, 16. */
+                    : numberTex(room.i + CFG.PLAQUE - 1) }));
+  plaque.position.set(ep.x - nd.x*(CFG.T*0.6+0.02), CFG.DH+0.62, ep.y - nd.y*(CFG.T*0.6+0.02));
+  plaque.rotation.y = Math.atan2(-nd.x, -nd.y);
+
+  return [pivot, plaque];
+}
+
+function makeCloset(cl){
+  const g = new THREE.Group(), W=1.6, Hh=2.7, D=1.14;
+  const back = new THREE.Mesh(new THREE.BoxGeometry(W,Hh,0.08), MAT.wood2);
+  back.position.set(0,Hh/2,-D/2); g.add(back);
+  for(let s=-1;s<=1;s+=2){
+    const sd = new THREE.Mesh(new THREE.BoxGeometry(0.08,Hh,D), MAT.wood);
+    sd.position.set(s*(W/2-0.04),Hh/2,0); g.add(sd);
+  }
+  const top = new THREE.Mesh(new THREE.BoxGeometry(W,0.1,D), MAT.wood);
+  top.position.set(0,Hh-0.05,0); g.add(top);
+  const bot = new THREE.Mesh(new THREE.BoxGeometry(W,0.12,D), MAT.wood2);
+  bot.position.set(0,0.06,0); g.add(bot);
+  const inner = new THREE.Mesh(new THREE.BoxGeometry(W-0.22,Hh-0.32,0.02), MAT.dark);
+  inner.position.set(0,Hh/2,-D/2+0.1); g.add(inner);
+
+  const pivot = new THREE.Object3D();
+  pivot.position.set(-W/2+0.05, 0, D/2);
+  const leaf = new THREE.Mesh(new THREE.BoxGeometry(W-0.1,Hh-0.18,0.07), MAT.wood);
+  leaf.position.set((W-0.1)/2, Hh/2, 0); pivot.add(leaf);
+  const kn = new THREE.Mesh(new THREE.SphereGeometry(0.06,8,6), MAT.brass);
+  kn.position.set(W-0.3, 1.3, 0.07); pivot.add(kn);
+  /* An Understudy looks like every other wardrobe except for four gouges down
+     the front of it, raked deep enough to show the pale wood underneath. That
+     and the rattling are the only warning you get, and they are enough. */
+  if(cl.under){
+    for(let i=0;i<4;i++){
+      const gash = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.3, 0.035), MAT.dark);
+      gash.position.set(0.40 + i*0.17, 1.52, 0.042);
+      gash.rotation.z = 0.15 + i*0.025;
+      pivot.add(gash);
+      const bare = new THREE.Mesh(new THREE.BoxGeometry(0.022, 1.22, 0.026), MAT.raw);
+      bare.position.set(0.432 + i*0.17, 1.55, 0.048);
+      bare.rotation.z = 0.15 + i*0.025;
+      pivot.add(bare);
+    }
+    // and the handle is hanging off
+    const kn2 = new THREE.Mesh(new THREE.SphereGeometry(0.06,8,6), MAT.brass);
+    kn2.position.set(W-0.3, 1.22, 0.07); kn2.rotation.z = 0.5; pivot.add(kn2);
+  }
+
+  g.add(pivot); cl.pivot = pivot;
+
+  g.position.set(cl.pos.x, 0, cl.pos.y);
+  g.rotation.y = Math.atan2(cl.face.x, cl.face.y);
+  cl.group = g;
+  cl.baseX = cl.pos.x; cl.baseZ = cl.pos.y;
+  return g;
+}
+
+function makeDresser(f){
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.3,0.95,0.62), MAT.wood);
+  body.position.y = 0.475; g.add(body);
+  const drawers = [];
+  for(let r=0;r<2;r++){
+    const front = new THREE.Object3D();
+    const dr = new THREE.Mesh(new THREE.BoxGeometry(1.14,0.36,0.05), MAT.wood2);
+    dr.position.set(0, 0.26+r*0.42, 0.32); front.add(dr);
+    const h = new THREE.Mesh(new THREE.BoxGeometry(0.26,0.05,0.05), MAT.brass);
+    h.position.set(0, 0.26+r*0.42, 0.35); front.add(h);
+    g.add(front); drawers.push(front);
+  }
+  f.drawers = drawers;
+  g.position.set(f.pos.x, 0, f.pos.y);
+  g.rotation.y = Math.atan2(f.face.x, f.face.y);
+  return g;
+}
+
+function buildRoom(room){
+  const g = new THREE.Group();
+  const p=room.p, d=room.d, perp=room.perp, along=room.along, across=room.across, box=room.box;
+
+  const c1 = p.clone().addScaledVector(perp,  across/2);
+  const c2 = p.clone().addScaledVector(perp, -across/2);
+  const c4 = c1.clone().addScaledVector(d, along);
+  const c3 = c2.clone().addScaledVector(d, along);
+
+  const P = PAL[room.pal];
+  const off = d.clone().multiplyScalar(CFG.T);
+  wallSegments(c1.clone().add(off), c2.clone().add(off), room.i===0 ? null : {t:0.5}, g, P.wall);
+
+  const straight = room.exitT === 1.0;
+  const left  = !straight && Math.abs(room.nd.x-perp.x)<0.01 && Math.abs(room.nd.y-perp.y)<0.01;
+  wallSegments(c1, c4, (!straight &&  left) ? {t:room.exitT} : null, g, P.wall);
+  wallSegments(c2, c3, (!straight && !left) ? {t:room.exitT} : null, g, P.wall);
+  wallSegments(c4, c3, straight ? {t:0.5} : null, g, P.wall);
+
+  const sx = box.x1-box.x0, sz = box.z1-box.z0;
+  const fg = new THREE.PlaneGeometry(sx,sz);
+  const fuv = fg.attributes.uv;
+  for(let k=0;k<fuv.count;k++) fuv.setXY(k, fuv.getX(k)*sx/4, fuv.getY(k)*sz/4);
+  fuv.needsUpdate = true;
+  const fl = new THREE.Mesh(fg, P.floor);
+  fl.rotation.x = -Math.PI/2; fl.position.set(room.center.x, 0.01, room.center.y); g.add(fl);
+
+  // a rock ceiling, low over your head
+  const ce = new THREE.Mesh(new THREE.PlaneGeometry(sx,sz), P.ceil);
+  ce.rotation.x = Math.PI/2; ce.position.set(room.center.x, CFG.H, room.center.y); g.add(ce);
+
+  const lrng = mulberry32(room.i*7717 + 91);
+  if(room.hub){
+    /* Bulbs on a flex, four of them, which is how a room in a house is lit.
+       No fire anywhere in here. */
+    room.lampSpots = []; room.flames = [];
+    for(let a=0;a<2;a++) for(const side of [-1,1]){
+      const t = 0.3 + a*0.4;
+      const lp = room.p.clone().addScaledVector(d, along*t)
+                               .addScaledVector(perp, side*across*0.22);
+      const rose = new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.07,12), MAT.plaster);
+      rose.position.set(lp.x, CFG.H-0.04, lp.y); g.add(rose);
+      const flex = new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.84,6), MAT.ink);
+      flex.position.set(lp.x, CFG.H-0.46, lp.y); g.add(flex);
+      const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.42,0.38,16,1,true),
+        new THREE.MeshLambertMaterial({color:0xf4efe3, emissive:0x45402f,
+                                       side:THREE.DoubleSide}));
+      shade.position.set(lp.x, CFG.H-1.04, lp.y); g.add(shade);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14,10,8), MAT.glow);
+      bulb.position.set(lp.x, CFG.H-1.12, lp.y); g.add(bulb);
+      room.bulbs.push(bulb);
+      room.lampSpots.push(new THREE.Vector3(lp.x, CFG.H-1.2, lp.y));
+      if(!room.lampPos) room.lampPos = new THREE.Vector3(lp.x, CFG.H-1.2, lp.y);
+    }
+    // a skirting board round the room, which sells a house more than anything
+    const hc1 = p.clone().addScaledVector(perp,  across/2);
+    const hc2 = p.clone().addScaledVector(perp, -across/2);
+    const hc4 = hc1.clone().addScaledVector(d, along);
+    const hc3 = hc2.clone().addScaledVector(d, along);
+    for(const seg of [[hc1,hc2],[hc1,hc4],[hc2,hc3],[hc4,hc3]]){
+      const a0=seg[0], b0=seg[1];
+      const len=Math.hypot(b0.x-a0.x, b0.y-a0.y);
+      const sk=new THREE.Mesh(new THREE.BoxGeometry(len,0.22,0.1), MAT.skirt);
+      sk.position.set((a0.x+b0.x)/2, 0.11, (a0.y+b0.y)/2);
+      sk.rotation.y = Math.atan2(-(b0.y-a0.y), b0.x-a0.x);
+      g.add(sk);
+    }
+  } else if(room.pal === 2){
+    /* No fire in a prison. Caged bulbs bolted to the brick with the conduit
+       run along beside them, hung low and cold, and one of them inside the
+       cell so the drawers behind the bars are not in the dark. */
+    const nL = Math.max(3, Math.round(along/5.5));
+    room.lampSpots = []; room.flames = [];
+    for(let k=0;k<nL;k++){
+      const t = (k+0.5)/nL;
+      const side = (k%2) ? 1 : -1;
+      const lp = room.p.clone().addScaledVector(d, along*t)
+                               .addScaledVector(perp, side*(across/2 - 0.22));
+      const face = Math.atan2(perp.x*side, perp.y*side);
+      const inw = {x:-perp.x*side, y:-perp.y*side};
+
+      // the conduit box on the wall, and the pipe running up out of it
+      const box2 = new THREE.Mesh(new THREE.BoxGeometry(0.3,0.34,0.14), MAT.cage);
+      box2.position.set(lp.x, 2.52, lp.y); box2.rotation.y = face; g.add(box2);
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.9,7), MAT.cage);
+      pipe.position.set(lp.x, 3.6, lp.y); g.add(pipe);
+
+      // the fitting stands off the wall a little
+      const bx = lp.x + inw.x*0.3, bz = lp.y + inw.y*0.3;
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,0.34,7), MAT.cage);
+      neck.position.set((lp.x+bx)/2, 2.6, (lp.y+bz)/2);
+      neck.rotation.z = Math.PI/2; neck.rotation.y = -face; g.add(neck);
+      const back = new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.14,0.1,10), MAT.cage);
+      back.position.set(bx, 2.6, bz); back.rotation.x = Math.PI/2;
+      back.rotation.y = face; g.add(back);
+
+      const glass = new THREE.Mesh(new THREE.SphereGeometry(0.15,10,8), MAT.glass);
+      glass.position.set(bx, 2.6, bz); g.add(glass);
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.1,8,6), MAT.glow2);
+      core.position.set(bx, 2.6, bz); g.add(core);
+
+      // the cage over it: five ribs and two hoops
+      for(let q=0;q<5;q++){
+        const a = (q/5)*Math.PI*2;
+        const rib = new THREE.Mesh(new THREE.CylinderGeometry(0.016,0.016,0.42,4), MAT.cage);
+        rib.position.set(bx + Math.cos(a)*0.17*inw.x, 2.6 + Math.sin(a)*0.17,
+                         bz + Math.cos(a)*0.17*inw.y);
+        rib.rotation.z = Math.PI/2 - a*0.0;
+        rib.rotation.y = -face;
+        g.add(rib);
+      }
+      for(const rr of [0.1, 0.19]){
+        const hoop = new THREE.Mesh(new THREE.TorusGeometry(rr,0.014,4,10), MAT.cage);
+        hoop.position.set(bx, 2.6, bz); hoop.rotation.y = face; g.add(hoop);
+      }
+
+      room.bulbs.push(core);
+      room.lampSpots.push(new THREE.Vector3(bx, 2.6, bz));
+      if(k===0) room.lampPos = new THREE.Vector3(bx, 2.6, bz);
+    }
+  } else {
+  /* Sconces down both walls, one every six units instead of every nine, each
+     with a fire in it rather than a caged bulb. Every position is recorded so
+     the light pool can reach the far end of a long floor. */
+  const nL = Math.max(3, Math.round(along/6));
+  room.lampSpots = []; room.flames = [];
+  for(let k=0;k<nL;k++){
+    const t = (k+0.5)/nL;
+    const side = (k%2) ? 1 : -1;
+    const lp = room.p.clone().addScaledVector(d, along*t)
+                             .addScaledVector(perp, side*(across/2 - 0.3));
+    const face = Math.atan2(perp.x*side, perp.y*side);
+    const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.44,0.09,0.09), MAT.iron);
+    bracket.position.set(lp.x, 2.92, lp.y);
+    bracket.rotation.y = face; g.add(bracket);
+    const stem = new THREE.Mesh(new THREE.BoxGeometry(0.1,0.46,0.1), MAT.iron);
+    stem.position.set(lp.x, 3.16, lp.y); g.add(stem);
+
+    const bx = lp.x - perp.x*side*0.36, bz = lp.y - perp.y*side*0.36;
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.1,0.28,8), MAT.iron2);
+    bowl.position.set(bx, 2.86, bz); g.add(bowl);
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.18,0.56,7), MAT.ember);
+    flame.position.set(bx, 3.24, bz); g.add(flame);
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.12,8,6), MAT.glow);
+    core.position.set(bx, 3.06, bz); g.add(core);
+
+    room.bulbs.push(core);              // these die when the lamps go
+    room.flames.push(flame);
+    room.lampSpots.push(new THREE.Vector3(bx, 3.0, bz));
+    if(k===0) room.lampPos = new THREE.Vector3(bx, 3.0, bz);
+  }
+  }
+  if(!room.lampPos) room.lampPos = new THREE.Vector3(room.center.x, 3.0, room.center.y);
+  if(!room.lampSpots || !room.lampSpots.length) room.lampSpots = [room.lampPos.clone()];
+
+  if(room.cell)   g.add(makeCellBars(room));
+  if(room.hub)    g.add(makeSittingRoom(room));
+  if(room.throne) g.add(makeThrone(room));
+  if(room.hub)    g.add(makeAtticDoor(room));
+  if(room.hub)    g.add(makePrisonGate(room));
+  if(room.hub){
+    /* Behind the castle door there is no room, just light. The pane covers the
+       whole opening so the floor beyond it is never visible, and it only turns
+       on once the door is pulled. */
+    const ep = room.exitPos, nd = room.nd;
+    const pane = new THREE.Mesh(
+      new THREE.PlaneGeometry(CFG.DW+0.5, CFG.DH+0.4),
+      new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0,
+                                   fog:false, side:THREE.DoubleSide}));
+    pane.position.set(ep.x + nd.x*0.34, (CFG.DH+0.4)/2, ep.y + nd.y*0.34);
+    pane.rotation.y = Math.atan2(-nd.x, -nd.y);
+    pane.visible = false;
+    g.add(pane); room.warpPane = pane;
+
+    const WL = new THREE.PointLight(0xffffff, 0, 40, 1.0);
+    WL.position.set(ep.x + nd.x*1.6, 2.0, ep.y + nd.y*1.6);
+    g.add(WL); room.warpLight = WL;
+  }
+
+  // buttresses against the walls, which is what a castle has instead of props
+  const nP = (room.hub || room.throne) ? 0 : 3;
+  for(let k=0;k<nP;k++){
+    const u = (lrng()-0.5)*(along-3.4), v = (lrng()<0.5?-1:1)*(across/2 - 0.8 - lrng()*0.5);
+    const pp = room.center.clone().addScaledVector(d, u).addScaledVector(perp, v);
+    if(lrng() < 0.6){
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.46,CFG.H,0.46), MAT.stoneM);
+      col.position.set(pp.x, CFG.H/2, pp.y); g.add(col);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.66,0.2,0.66), MAT.stoneM);
+      cap.position.set(pp.x, CFG.H-0.12, pp.y); g.add(cap);
+    } else {
+      const rubble = new THREE.Mesh(new THREE.BoxGeometry(0.7+lrng()*0.5,0.4,0.6), MAT.stoneM);
+      rubble.position.set(pp.x, 0.2, pp.y);
+      rubble.rotation.y = lrng()*3; g.add(rubble);
+    }
+  }
+
+  const dp = makeDoor(room);
+  g.add(dp[0]); g.add(dp[1]);
+  if(room.exitLight) g.add(room.exitLight);
+  for(let k=0;k<room.closets.length;k++) g.add(makeCloset(room.closets[k]));
+  for(let k=0;k<room.furniture.length;k++) g.add(makeDresser(room.furniture[k]));
+
+  for(let k=0;k<room.lockers.length;k++) g.add(makeLocker(room.lockers[k]));
+
+  room.group = g;
+  world.add(g);
+}
+
+/* The way through the bars, where there is one. It straddles the dead ground
+   so both sides are joined, the same trick doorwayBox pulls between rooms. */
+function cellGapBox(room){
+  const at = room.p.clone().addScaledVector(room.d, room.along*room.cellGapT);
+  const w = CFG.BAR_GAP + 0.5, l = 2.4;
+  return (room.barAxis === "x")
+    ? boxC(room.barAt, at.y, w, l)
+    : boxC(at.x, room.barAt, l, w);
+}
+
+function doorwayBox(room){
+  const nd = room.nd, ep = room.exitPos;
+  const horiz = Math.abs(nd.x)>0.5;
+  return boxC(ep.x, ep.y, horiz?2.4:1.26, horiz?1.26:2.4);
+}
+
+/* ================================ entities ================================ */
+let ramMesh=null, volleyMesh=null, portraitMesh=null, clatterMesh=null;
+let kingsMesh=null, underMesh=null;
+let lungeMesh=null, skitterMesh=null, irisMesh=null, mutterMesh=null;
+let keeperMesh=null;
+
+/* ---------------------------------------------------- the hub's sitting room
+   A couch, a stool with a lamp on it, a stool with a television on it, and a
+   chair. None of it can be sat on, which is most of the joke. */
+function makeSittingRoom(room){
+  const g = new THREE.Group();
+  const d = room.d, perp = room.perp, c = room.center;
+  // everything is laid out in local space then turned to face down the room
+  const base = new THREE.Group();
+  base.position.set(c.x - d.x*1.2, 0, c.y - d.y*1.2);
+  base.rotation.y = Math.atan2(d.x, d.y);
+
+  /* the couch: a long seat with a back and two arms */
+  const couch = new THREE.Group();
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(3.4,0.42,1.35), MAT.velvet);
+  seat.position.y = 0.46; couch.add(seat);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(3.4,0.95,0.3), MAT.velvet2);
+  back.position.set(0, 0.92, -0.52); couch.add(back);
+  for(const sx of [-1,1]){
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.3,0.72,1.35), MAT.velvet2);
+    arm.position.set(sx*1.55, 0.6, 0); couch.add(arm);
+  }
+  for(const sx of [-1,1]) for(const sz of [-1,1]){
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16,0.26,0.16), MAT.wood2);
+    leg.position.set(sx*1.5, 0.13, sz*0.52); couch.add(leg);
+  }
+  // two cushions, slumped
+  for(const sx of [-0.8, 0.8]){
+    const cu = new THREE.Mesh(new THREE.BoxGeometry(1.3,0.2,1.0), MAT.velvet);
+    cu.position.set(sx, 0.74, -0.1); cu.rotation.z = sx*0.04; couch.add(cu);
+  }
+  base.add(couch);
+
+  /* the stool beside it, with the lamp standing on top */
+  const stoolA = new THREE.Group();
+  stoolA.position.set(2.3, 0, 0.1);
+  const topA = new THREE.Mesh(new THREE.CylinderGeometry(0.46,0.46,0.12,10), MAT.wood);
+  topA.position.y = 0.66; stoolA.add(topA);
+  for(let i=0;i<3;i++){
+    const a = i/3*Math.PI*2;
+    const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.07,0.66,6), MAT.wood2);
+    lg.position.set(Math.cos(a)*0.3, 0.33, Math.sin(a)*0.3);
+    lg.rotation.z = -Math.cos(a)*0.09; lg.rotation.x = Math.sin(a)*0.09;
+    stoolA.add(lg);
+  }
+  const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.08,0.78,8), MAT.brass);
+  lampStem.position.y = 1.11; stoolA.add(lampStem);
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.36,0.44,12,1,true),
+    new THREE.MeshLambertMaterial({color:0xd8c49a, emissive:0x4a3a1e,
+                                   side:THREE.DoubleSide}));
+  shade.position.y = 1.66; stoolA.add(shade);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11,8,6), MAT.glow);
+  bulb.position.y = 1.6; stoolA.add(bulb);
+  const lampLight = new THREE.PointLight(0xffd9a0, 1.35, 15, 1.5);
+  lampLight.position.y = 1.62; stoolA.add(lampLight);
+  room.hubLamp = bulb;
+  base.add(stoolA);
+
+  /* the stool in front, with the television on it */
+  const stoolB = new THREE.Group();
+  stoolB.position.set(0, 0, 3.8);
+  const topB = new THREE.Mesh(new THREE.BoxGeometry(1.5,0.12,0.9), MAT.wood);
+  topB.position.y = 0.6; stoolB.add(topB);
+  for(const sx of [-1,1]) for(const sz of [-1,1]){
+    const lg = new THREE.Mesh(new THREE.BoxGeometry(0.11,0.6,0.11), MAT.wood2);
+    lg.position.set(sx*0.62, 0.3, sz*0.34); stoolB.add(lg);
+  }
+  const tv = new THREE.Mesh(new THREE.BoxGeometry(1.25,0.92,0.78), MAT.ink);
+  tv.position.y = 1.12; stoolB.add(tv);
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.98,0.68), MAT.screen);
+  glass.position.set(0, 1.14, -0.4); glass.rotation.y = Math.PI; stoolB.add(glass);
+  const tvGlow = new THREE.PointLight(0x7fd6e8, 0.5, 7, 1.8);
+  tvGlow.position.set(0, 1.14, -0.7); stoolB.add(tvGlow);
+  room.hubScreen = glass; room.hubGlow = tvGlow;
+  for(const sx of [-1,1]){
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.9,5), MAT.iron2);
+    ant.position.set(sx*0.2, 1.95, 0.1);
+    ant.rotation.z = sx*0.5; stoolB.add(ant);
+  }
+  base.add(stoolB);
+
+  /* and the chair, pulled round at an angle */
+  const chair = new THREE.Group();
+  chair.position.set(-2.8, 0, 0.9);
+  chair.rotation.y = 0.5;
+  const cs = new THREE.Mesh(new THREE.BoxGeometry(1.0,0.36,1.0), MAT.tweed);
+  cs.position.y = 0.52; chair.add(cs);
+  const cb = new THREE.Mesh(new THREE.BoxGeometry(1.0,1.0,0.26), MAT.tweed);
+  cb.position.set(0, 1.0, -0.4); chair.add(cb);
+  for(const sx of [-1,1]){
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.22,0.5,1.0), MAT.tweed);
+    arm.position.set(sx*0.46, 0.68, 0); chair.add(arm);
+  }
+  for(const sx of [-1,1]) for(const sz of [-1,1]){
+    const lg = new THREE.Mesh(new THREE.BoxGeometry(0.13,0.34,0.13), MAT.wood2);
+    lg.position.set(sx*0.4, 0.17, sz*0.4); chair.add(lg);
+  }
+  base.add(chair);
+
+  g.add(base);
+  return g;
+}
+
+/* The second door on the hub wall. There is no opening cut behind it, so it
+   is not a door at all: it is a sign saying a floor is on its way. */
+function makeAtticDoor(room){
+  const g = new THREE.Group();
+  const nd = room.nd, a = room.attic;
+  const inward = new THREE.Vector3(-nd.x, 0, -nd.y);
+  g.position.set(a.x + inward.x*(CFG.T*0.5+0.09), 0, a.y + inward.z*(CFG.T*0.5+0.09));
+  g.rotation.y = Math.atan2(-nd.x, -nd.y);
+
+  const leaf = new THREE.Mesh(new THREE.BoxGeometry(CFG.DW, CFG.DH, 0.14), MAT.wood2);
+  leaf.position.y = CFG.DH/2; g.add(leaf);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(CFG.DW+0.24, CFG.DH+0.2, 0.1), MAT.stoneM);
+  frame.position.set(0, CFG.DH/2, -0.04); g.add(frame);
+  // boarded over, corner to corner
+  for(const ang of [0.42, -0.42]){
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(CFG.DW*1.35, 0.3, 0.09), MAT.wood);
+    plank.position.set(0, CFG.DH*0.5, 0.1);
+    plank.rotation.z = ang; g.add(plank);
+    for(const sx of [-1,1]){
+      const nail = new THREE.Mesh(new THREE.SphereGeometry(0.045,5,4), MAT.iron2);
+      nail.position.set(sx*CFG.DW*0.52, CFG.DH*0.5 + sx*Math.tan(ang)*CFG.DW*0.52, 0.17);
+      g.add(nail);
+    }
+  }
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.5,0.47),
+    new THREE.MeshBasicMaterial({map:labelTex("THE ATTIC","coming soon",true),
+                                 transparent:true}));
+  plate.position.set(0, CFG.DH+0.62, 0.1); g.add(plate);
+  return g;
+}
+
+/* The bars down the right hand side of a cell block, with a way through them
+   on the floors where there is one. */
+function makeCellBars(room){
+  const g = new THREE.Group();
+  const d = room.d, along = room.along;
+  const onX = (room.barAxis === "x");
+  const nB = Math.max(10, Math.round(along/0.44));
+  const gLo = room.cellGapT - 0.14, gHi = room.cellGapT + 0.14;
+
+  for(let i=0;i<nB;i++){
+    const t = (i+0.5)/nB;
+    if(room.cellOpen && t>gLo && t<gHi) continue;
+    const at = room.p.clone().addScaledVector(d, along*t);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,CFG.H-0.08,6), MAT.iron);
+    bar.position.set(onX ? room.barAt : at.x, (CFG.H-0.08)/2, onX ? at.y : room.barAt);
+    g.add(bar);
+  }
+  // rails top, middle and bottom, the length of the block
+  const mid = room.p.clone().addScaledVector(d, along*0.5);
+  for(const y of [0.15, CFG.H*0.5, CFG.H-0.15]){
+    const rail = new THREE.Mesh(
+      new THREE.BoxGeometry(onX?0.11:along, 0.12, onX?along:0.11), MAT.iron);
+    rail.position.set(onX ? room.barAt : mid.x, y, onX ? mid.y : room.barAt);
+    g.add(rail);
+  }
+  // and a frame round the way in, so it reads as a door and not a missing bar
+  if(room.cellOpen){
+    for(const t of [gLo, gHi]){
+      const at = room.p.clone().addScaledVector(d, along*t);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(onX?0.2:0.18, CFG.H, onX?0.18:0.2), MAT.iron2);
+      post.position.set(onX ? room.barAt : at.x, CFG.H/2, onX ? at.y : room.barAt);
+      g.add(post);
+    }
+    const gAt = room.p.clone().addScaledVector(d, along*room.cellGapT);
+    const lint = new THREE.Mesh(
+      new THREE.BoxGeometry(onX?0.2:along*0.3, 0.26, onX?along*0.3:0.2), MAT.iron2);
+    lint.position.set(onX ? room.barAt : gAt.x, CFG.DH+0.2, onX ? gAt.y : room.barAt);
+    g.add(lint);
+  }
+  return g;
+}
+
+/* The way to the prison. A gate rather than a door, with the light waiting
+   behind the bars where you can see it before you ever touch it. */
+function makePrisonGate(room){
+  const g = new THREE.Group();
+  const nd = room.nd, a = room.prison;
+  const inward = new THREE.Vector3(-nd.x, 0, -nd.y);
+  g.position.set(a.x + inward.x*0.14, 0, a.y + inward.z*0.14);
+  g.rotation.y = Math.atan2(-nd.x, -nd.y);
+
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(CFG.DW+0.3, CFG.DH+0.24, 0.12), MAT.stoneM);
+  frame.position.set(0, CFG.DH/2, -0.07); g.add(frame);
+  for(let i=0;i<7;i++){
+    const t = (i+0.5)/7;
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,CFG.DH-0.1,6), MAT.iron);
+    bar.position.set(-CFG.DW/2 + CFG.DW*t, (CFG.DH-0.1)/2, 0); g.add(bar);
+  }
+  for(const y of [0.12, CFG.DH*0.52, CFG.DH-0.12]){
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(CFG.DW,0.1,0.09), MAT.iron);
+    rail.position.set(0, y, 0); g.add(rail);
+  }
+  for(let i=0;i<4;i++){
+    const sp = new THREE.Mesh(new THREE.ConeGeometry(0.075,0.3,4), MAT.iron);
+    sp.position.set(-CFG.DW/2 + CFG.DW*(i+0.5)/4, CFG.DH+0.08, 0); g.add(sp);
+  }
+  const latch = new THREE.Mesh(new THREE.BoxGeometry(0.14,0.3,0.12), MAT.brass);
+  latch.position.set(CFG.DW*0.4, 1.15, 0.08); g.add(latch);
+
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.5,0.47),
+    new THREE.MeshBasicMaterial({map:labelTex("THE PRISON","bonus floors 1 to 100",false),
+                                 transparent:true}));
+  plate.position.set(0, CFG.DH+0.62, 0.1); g.add(plate);
+
+  // the light behind the bars, dark until the gate is pulled
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(CFG.DW+0.2, CFG.DH+0.1),
+    new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0,
+                                 fog:false, side:THREE.DoubleSide}));
+  pane.position.set(0, (CFG.DH+0.1)/2, -0.05);
+  pane.visible = false;
+  g.add(pane); room.pPane = pane;
+
+  const L = new THREE.PointLight(0xffffff, 0, 40, 1.0);
+  L.position.set(0, 2.0, 0.9);
+  g.add(L); room.pLight = L;
+  return g;
+}
+
+/* The throne in the middle of floor 100. */
+function makeThrone(room){
+  const g = new THREE.Group();
+  g.position.set(room.center.x, 0, room.center.y);
+  g.rotation.y = Math.atan2(-room.d.x, -room.d.y);   // facing back down the room
+
+  const dais = new THREE.Mesh(new THREE.BoxGeometry(5.0,0.3,5.0), MAT.stoneM);
+  dais.position.y = 0.15; g.add(dais);
+  const dais2 = new THREE.Mesh(new THREE.BoxGeometry(3.8,0.3,3.8), MAT.stoneM);
+  dais2.position.y = 0.45; g.add(dais2);
+
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.9,0.34,1.6), MAT.stoneM);
+  seat.position.y = 1.35; g.add(seat);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(1.9,3.1,0.34), MAT.stoneM);
+  back.position.set(0, 2.7, -0.63); g.add(back);
+  for(const sx of [-1,1]){
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.3,0.5,1.6), MAT.stoneM);
+    arm.position.set(sx*0.8, 1.72, 0); g.add(arm);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.19,1.3,8), MAT.stoneM);
+    post.position.set(sx*0.8, 0.95, 0); g.add(post);
+    // a spike at each shoulder of the chair
+    const sp = new THREE.Mesh(new THREE.ConeGeometry(0.2,0.7,6), MAT.iron2);
+    sp.position.set(sx*0.95, 4.5, -0.63); g.add(sp);
+  }
+  const cushion = new THREE.Mesh(new THREE.BoxGeometry(1.7,0.18,1.4), MAT.velvet);
+  cushion.position.y = 1.6; g.add(cushion);
+  const drape = new THREE.Mesh(new THREE.PlaneGeometry(1.7,2.6), MAT.velvet2);
+  drape.position.set(0, 2.8, -0.45); g.add(drape);
+  /* Four braziers at the corners of the dais. A room this big with one lamp in
+     it would be a fight in the dark, which is not the same as a hard fight. */
+  room.thronePos = new THREE.Vector3(room.center.x, 0, room.center.y);
+  room.braziers = [];
+  for(const sx of [-1,1]) for(const sz of [-1,1]){
+    const bz = new THREE.Group();
+    bz.position.set(sx*3.4, 0, sz*3.4);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.46,0.22,8), MAT.iron2);
+    foot.position.y = 0.11; bz.add(foot);
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.16,1.5,8), MAT.iron);
+    col.position.y = 0.9; bz.add(col);
+    const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.52,0.26,0.4,10), MAT.iron2);
+    pan.position.y = 1.8; bz.add(pan);
+    const fire = new THREE.Mesh(new THREE.ConeGeometry(0.4,1.1,8), MAT.ember);
+    fire.position.y = 2.42; bz.add(fire);
+    const heart = new THREE.Mesh(new THREE.SphereGeometry(0.22,8,6), MAT.glow);
+    heart.position.y = 2.05; bz.add(heart);
+    const L = new THREE.PointLight(0xffb866, 1.5, 22, 1.4);
+    L.position.y = 2.2; bz.add(L);
+    g.add(bz);
+    room.braziers.push(fire);
+  }
+  return g;
+}
+
+function makeLocker(lk){
+  const g = new THREE.Group(), W=1.05, Hh=1.75, D=0.72;
+  const rust = new THREE.MeshLambertMaterial({color:0x6b4a33, emissive:0x1e150e});
+  const iron = new THREE.MeshLambertMaterial({color:0x3a3a40, emissive:0x121214});
+  const bolt = new THREE.MeshLambertMaterial({color:0x9a8c6a, emissive:0x241f14});
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(W,Hh,D), rust);
+  body.position.y = Hh/2 + 0.2; g.add(body);
+  const feet = new THREE.Mesh(new THREE.BoxGeometry(W*0.85,0.2,D*0.85), iron);
+  feet.position.y = 0.1; g.add(feet);
+  // pipe up the back
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,Hh+0.5,7), iron);
+  pipe.position.set(W*0.42, (Hh+0.5)/2, -D/2-0.05); g.add(pipe);
+  // rivets down the seams
+  for(let i=0;i<5;i++){
+    for(const sx of [-1,1]){
+      const r = new THREE.Mesh(new THREE.SphereGeometry(0.045,5,4), bolt);
+      r.position.set(sx*(W/2-0.05), 0.45+i*0.33, D/2); g.add(r);
+    }
+  }
+  const pivot = new THREE.Object3D();
+  pivot.position.set(-W/2+0.04, 0, D/2);
+  const leaf = new THREE.Mesh(new THREE.BoxGeometry(W-0.08,Hh-0.12,0.06), iron);
+  leaf.position.set((W-0.08)/2, Hh/2+0.2, 0); pivot.add(leaf);
+  for(const hy of [-0.26, 0.26]){
+    const h = new THREE.Mesh(new THREE.BoxGeometry(0.07,0.24,0.07), bolt);
+    h.position.set(W-0.26, Hh/2+0.2+hy, 0.07); pivot.add(h);
+  }
+  g.add(pivot); lk.pivot = pivot; lk.angle = 0;
+  g.position.set(lk.pos.x, 0, lk.pos.y);
+  g.rotation.y = Math.floor(Math.abs(lk.pos.x*13+lk.pos.y*7))%4 * Math.PI/2;
+  return g;
+}
+
+/* -------------------------------------------------------- THE UNDERSTUDY
+   It stands in for a hiding place. Folded into a wardrobe with its knees up
+   and its head turned against the roof of the box, arms wrapped round itself,
+   and it unfolds the moment you pull the door. */
+function makeUnderstudy(){
+  const g = new THREE.Group();
+  const skin = MAT.skin;
+  const hollow = new THREE.MeshLambertMaterial({color:0x2a241c, emissive:0x0b0906});
+  const claw = new THREE.MeshLambertMaterial({color:0xe2d8c2, emissive:0x2a2418});
+
+  // a long narrow trunk, too tall for the box it was in
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.22,1.5,9), skin);
+  trunk.position.y = 1.5; g.add(trunk);
+  const ribs = new THREE.Mesh(new THREE.BoxGeometry(0.56,0.5,0.34), skin);
+  ribs.position.y = 1.95; g.add(ribs);
+  for(let i=0;i<4;i++){
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.6,0.045,0.38), hollow);
+    rib.position.set(0, 1.74+i*0.17, 0.02); g.add(rib);
+  }
+
+  // the neck is the wrong length, and the head is still tilted from the box
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.12,0.5,8), skin);
+  neck.position.set(0, 2.38, 0.02); neck.rotation.x = 0.3; g.add(neck);
+  const head = new THREE.Group();
+  head.position.set(0, 2.68, 0.12); head.rotation.z = 0.42;
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.26,12,10), skin);
+  skull.scale.set(0.76, 1.22, 0.86); head.add(skull);
+  const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.3,0.3,0.26), skin);
+  jaw.position.set(0,-0.26,0.04); head.add(jaw);
+  // the mouth is open and the teeth do not match
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.24,0.22,0.1), MAT.gum);
+  mouth.position.set(0,-0.2,0.2); head.add(mouth);
+  for(let i=0;i<7;i++){
+    const t = new THREE.Mesh(new THREE.ConeGeometry(0.028,0.1+(i%3)*0.05,4), claw);
+    t.position.set(-0.09+i*0.03, -0.14, 0.23); t.rotation.x = Math.PI;
+    head.add(t);
+    const b = new THREE.Mesh(new THREE.ConeGeometry(0.026,0.09+(i%2)*0.04,4), claw);
+    b.position.set(-0.085+i*0.029, -0.27, 0.23);
+    head.add(b);
+  }
+  // two pinpoints, set deep
+  for(const sx of [-1,1]){
+    const socket = new THREE.Mesh(new THREE.SphereGeometry(0.075,8,6), hollow);
+    socket.position.set(sx*0.11, 0.06, 0.2); head.add(socket);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.03,6,5), MAT.eye);
+    eye.position.set(sx*0.11, 0.06, 0.25); head.add(eye);
+  }
+  g.add(head);
+
+  // long arms, wrapped round itself, with the claws that did the door
+  const arms = [];
+  for(const sx of [-1,1]){
+    const up = new THREE.Mesh(new THREE.CylinderGeometry(0.085,0.07,0.9,7), skin);
+    up.position.set(sx*0.4, 1.9, 0.1); up.rotation.z = sx*0.6; g.add(up);
+    const lo = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.06,0.95,7), skin);
+    lo.position.set(sx*0.58, 1.3, 0.3); lo.rotation.z = sx*0.25; g.add(lo);
+    arms.push(lo);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.1,8,6), skin);
+    hand.position.set(sx*0.62, 0.86, 0.38); g.add(hand);
+    for(let i=0;i<4;i++){
+      const cl2 = new THREE.Mesh(new THREE.ConeGeometry(0.022,0.28,4), claw);
+      cl2.position.set(sx*0.62 - sx*0.05 + i*0.035*sx, 0.7, 0.42);
+      cl2.rotation.x = 0.4; g.add(cl2);
+    }
+  }
+  // knees still half folded
+  for(const sx of [-1,1]){
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.1,0.7,7), skin);
+    thigh.position.set(sx*0.17, 0.95, 0.06); g.add(thigh);
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.075,0.8,7), skin);
+    shin.position.set(sx*0.19, 0.4, -0.02); g.add(shin);
+  }
+
+  const L = new THREE.PointLight(0xffb020, 1.9, 11, 1.7);
+  L.position.y = 2.4; g.add(L);
+  g.userData = {head:head, arms:arms};
+  g.visible = false;
+  return g;
+}
+
+/* ------------------------------------------------------------------- RAM
+   One pass down the corridor. A ram on a carriage, iron head first, and it
+   does not stop for anything standing in the way. */
+function makeRam(){
+  const g = new THREE.Group();
+  const timber = new THREE.MeshLambertMaterial({color:0x4a3220, emissive:0x140d06});
+  const head   = new THREE.MeshLambertMaterial({color:0x3a3f46, emissive:0x101216});
+
+  const log = new THREE.Mesh(new THREE.CylinderGeometry(0.52,0.58,5.2,12), timber);
+  log.rotation.x = Math.PI/2; log.position.set(0,1.75,0); g.add(log);
+  for(let i=0;i<4;i++){
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.58,0.08,6,14), head);
+    hoop.position.set(0,1.75,-1.7+i*1.1); g.add(hoop);
+  }
+  // the iron head, shaped like a closed fist of metal
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.72,0.5,0.9,10), head);
+  cap.rotation.x = Math.PI/2; cap.position.set(0,1.75,2.85); g.add(cap);
+  for(let i=0;i<5;i++){
+    const a = i/5*Math.PI*2;
+    const stud = new THREE.Mesh(new THREE.ConeGeometry(0.17,0.4,5), head);
+    stud.position.set(Math.cos(a)*0.42, 1.75+Math.sin(a)*0.42, 3.2);
+    stud.rotation.x = Math.PI/2; g.add(stud);
+  }
+  // the carriage under it
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(1.6,0.26,4.4), timber);
+  frame.position.set(0,0.78,-0.3); g.add(frame);
+  const wheels = [];
+  for(const sx of [-1,1]) for(const sz of [-1.4,0.1,1.6]){
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.62,0.2,12), head);
+    w.rotation.z = Math.PI/2; w.position.set(sx*0.85,0.62,sz);
+    g.add(w); wheels.push(w);
+  }
+  // chains slung from the frame up to the log
+  for(const sx of [-1,1]){
+    const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,1.1,5), head);
+    ch.position.set(sx*0.6,1.3,-1.2); ch.rotation.z = sx*0.3; g.add(ch);
+  }
+  const L = new THREE.PointLight(0xff9a50, 2.3, 15, 1.5); L.position.y = 2.1; g.add(L);
+  g.userData = {chips:wheels};
+  g.visible = false;
+  return g;
+}
+
+/* ---------------------------------------------------------------- VOLLEY
+   Four passes. A flight of bolts, loosed down the corridor again and again,
+   with the dark of whatever is loosing them behind. */
+function makeVolley(){
+  const g = new THREE.Group();
+  const shaft = new THREE.MeshLambertMaterial({color:0x6a6052, emissive:0x1c1812});
+  const tip   = new THREE.MeshLambertMaterial({color:0x8e97a4, emissive:0x202630});
+  const fletch= new THREE.MeshBasicMaterial({color:0xb9303a});
+
+  const chips = [];
+  for(let i=0;i<13;i++){
+    const b = new THREE.Group();
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,1.5,6), shaft);
+    sh.rotation.x = Math.PI/2; b.add(sh);
+    const pt = new THREE.Mesh(new THREE.ConeGeometry(0.11,0.4,6), tip);
+    pt.rotation.x = Math.PI/2; pt.position.z = 0.92; b.add(pt);
+    for(let k=0;k<3;k++){
+      const a = k/3*Math.PI*2;
+      const f = new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.22), fletch);
+      f.position.set(Math.cos(a)*0.07, Math.sin(a)*0.07, -0.68);
+      f.rotation.z = a; b.add(f);
+    }
+    const sp = (i/13)*Math.PI*2;
+    b.position.set(Math.cos(sp)*(0.4+(i%4)*0.42), 1.1+(i%5)*0.55, Math.sin(sp)*0.5-(i%3)*0.8);
+    b.userData = {a:sp, r:0.4+(i%4)*0.42, y:b.position.y};
+    g.add(b); chips.push(b);
+  }
+  // the shadow behind the volley
+  const hood = new THREE.Mesh(new THREE.ConeGeometry(1.5,3.4,9,1,true),
+    new THREE.MeshLambertMaterial({color:0x1a1a22, emissive:0x090910,
+                                   side:THREE.DoubleSide}));
+  hood.position.set(0,1.9,-2.6); hood.rotation.x = -Math.PI/2; g.add(hood);
+  for(const sx of [-1,1]){
+    const e = new THREE.Mesh(new THREE.ConeGeometry(0.2,0.44,3), MAT.eye);
+    e.position.set(sx*0.34, 2.2, -1.9); e.rotation.x = Math.PI/2; g.add(e);
+  }
+  const L = new THREE.PointLight(0xc9d8ff, 2.2, 15, 1.6); L.position.y = 2.0; g.add(L);
+  g.userData = {chips:chips, whirl:true};
+  g.visible = false;
+  return g;
+}
+
+/* -------------------------------------------------------------- PORTRAIT
+   Hangs on the wall and watches. Looking straight at it is the only thing
+   that hurts you, so walk past with your eyes somewhere else. */
+function makePortrait(){
+  const g = new THREE.Group();
+  const gilt = new THREE.MeshLambertMaterial({color:0x9c7a32, emissive:0x2e2208});
+  const W = 1.7, Hh = 2.2;
+
+  const canvasPane = new THREE.Mesh(new THREE.PlaneGeometry(W, Hh),
+    new THREE.MeshBasicMaterial({map:portraitTex()}));
+  canvasPane.position.z = 0.07; g.add(canvasPane);
+  const backing = new THREE.Mesh(new THREE.BoxGeometry(W+0.26, Hh+0.26, 0.14), gilt);
+  g.add(backing);
+  // a carved frame round the edge
+  for(const sy of [-1,1]){
+    const r = new THREE.Mesh(new THREE.BoxGeometry(W+0.4,0.2,0.26), gilt);
+    r.position.set(0, sy*(Hh/2+0.12), 0.05); g.add(r);
+  }
+  for(const sx of [-1,1]){
+    const r = new THREE.Mesh(new THREE.BoxGeometry(0.2,Hh+0.4,0.26), gilt);
+    r.position.set(sx*(W/2+0.12), 0, 0.05); g.add(r);
+  }
+  const crest = new THREE.Mesh(new THREE.ConeGeometry(0.26,0.44,5), gilt);
+  crest.position.set(0, Hh/2+0.42, 0.05); g.add(crest);
+  // the two eyes, picked out in light so they read from across the room
+  const eyes = [];
+  for(const sx of [-1,1]){
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.075,8,6), MAT.eye);
+    e.position.set(sx*0.148, 0.272, 0.1);
+    g.add(e); eyes.push(e);
+  }
+  const L = new THREE.PointLight(0xffb020, 0.9, 9, 1.8);
+  L.position.set(0, 0.3, 0.6); g.add(L);
+  g.userData = {eyes:eyes, light:L};
+  g.visible = false;
+  return g;
+}
+
+/* --------------------------------------------------------------- CLATTER
+   A suit of armour, standing right behind you. Turn and face it and it holds
+   still; leave it at your back and it comes the rest of the way. */
+function makeClatter(){
+  const g = new THREE.Group();
+  const plate = new THREE.MeshLambertMaterial({color:0x7a818c, emissive:0x1e2228});
+  const dark  = new THREE.MeshLambertMaterial({color:0x2a2e34, emissive:0x0b0d10});
+
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.46,0.38,1.05,10), plate);
+  torso.position.y = 0.0; g.add(torso);
+  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.56,0.5,10), plate);
+  skirt.position.y = -0.72; g.add(skirt);
+  // the helm: a visor with nothing behind it
+  const helm = new THREE.Mesh(new THREE.SphereGeometry(0.29,12,10), plate);
+  helm.position.y = 0.78; helm.scale.set(1,1.12,1.05); g.add(helm);
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.42,0.1,0.08), MAT.dark);
+  visor.position.set(0,0.78,0.27); g.add(visor);
+  const slit = new THREE.Mesh(new THREE.BoxGeometry(0.34,0.035,0.06), MAT.eye);
+  slit.position.set(0,0.78,0.3); g.add(slit);
+  const comb = new THREE.Mesh(new THREE.BoxGeometry(0.06,0.3,0.44), dark);
+  comb.position.set(0,1.02,0); g.add(comb);
+  // pauldrons, arms, and a halberd leaning in its grip
+  for(const sx of [-1,1]){
+    const pa = new THREE.Mesh(new THREE.SphereGeometry(0.24,10,8), plate);
+    pa.position.set(sx*0.5, 0.4, 0); pa.scale.y = 0.7; g.add(pa);
+    const up = new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.1,0.56,8), plate);
+    up.position.set(sx*0.56, 0.06, 0.04); g.add(up);
+    const lo = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.09,0.5,8), plate);
+    lo.position.set(sx*0.58, -0.42, 0.14); g.add(lo);
+    const gaunt = new THREE.Mesh(new THREE.SphereGeometry(0.12,8,6), dark);
+    gaunt.position.set(sx*0.58, -0.68, 0.22); g.add(gaunt);
+  }
+  const haft = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,2.6,6), MAT.wood2);
+  haft.position.set(0.62, -0.1, 0.26); haft.rotation.z = 0.08; g.add(haft);
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.06,0.6,0.42), plate);
+  blade.position.set(0.68, 1.1, 0.26); g.add(blade);
+  const spike = new THREE.Mesh(new THREE.ConeGeometry(0.08,0.4,5), plate);
+  spike.position.set(0.66, 1.5, 0.26); g.add(spike);
+
+  const L = new THREE.PointLight(0xffc070, 1.4, 10, 1.7); g.add(L);
+  g.visible = false;
+  return g;
+}
+
+/* -------------------------------------------------------------- KINGSMAN
+   Floor 100 only. Black through and through, a white X across the face of its
+   head, and a crown it has no intention of giving up. It rises off the throne
+   when you come in and it does not follow you out, because there is no out
+   until the golden door opens. */
+function makeKingsman(){
+  const g = new THREE.Group();
+  const body = new THREE.MeshLambertMaterial({color:0x0b0b0f, emissive:0x05050a});
+  const robe = new THREE.MeshLambertMaterial({color:0x121218, emissive:0x070709});
+  const gold = new THREE.MeshLambertMaterial({color:0xe8c24a, emissive:0x4a3708});
+
+  // a tall figure: head tops out near three units, like Xstruct
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.52,0.78,1.7,10), robe);
+  trunk.position.y = 1.5; g.add(trunk);
+  const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.78,1.05,0.8,10), robe);
+  hem.position.y = 0.4; g.add(hem);
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(1.1,0.7,0.6), body);
+  chest.position.y = 2.2; g.add(chest);
+  for(const sx of [-1,1]){
+    const sh = new THREE.Mesh(new THREE.SphereGeometry(0.3,10,8), body);
+    sh.position.set(sx*0.62, 2.34, 0); sh.scale.y = 0.72; g.add(sh);
+  }
+
+  /* The head is a ball. The X has to be laid round the curve of it rather than
+     straight across, because a flat bar long enough to cross a sphere leaves
+     its ends hanging out in the air past the surface. Each stroke is a short
+     run of square plates pushed out to the skin and turned to lie flat on it.
+     They live on the head group, so they turn when the head does. */
+  const head = new THREE.Group();
+  head.position.y = 2.92;
+  const HR = 0.44;
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(HR, 18, 14), body);
+  head.add(skull);
+  for(const sgn of [1, -1]){
+    for(let i=-5;i<=5;i++){
+      const u = i*0.057;
+      const ax = u, ay = u*sgn;
+      const rr = Math.hypot(ax, ay);
+      if(rr > HR*0.95) continue;
+      const az = Math.sqrt(Math.max(0.0025, HR*HR - rr*rr));
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(0.15,0.15,0.05), MAT.white);
+      seg.position.set(ax, ay, az);
+      seg.lookAt(ax*4, ay*4, az*4);          // flat against the skin
+      head.add(seg);
+    }
+  }
+  g.add(head);
+
+  // the crown
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.44,0.44,0.22,12), gold);
+  band.position.y = 3.44; g.add(band);
+  for(let i=0;i<7;i++){
+    const a = i/7*Math.PI*2;
+    const pt = new THREE.Mesh(new THREE.ConeGeometry(0.1,0.36,5), gold);
+    pt.position.set(Math.cos(a)*0.4, 3.7, Math.sin(a)*0.4); g.add(pt);
+    const jewel = new THREE.Mesh(new THREE.OctahedronGeometry(0.06), MAT.eye);
+    jewel.position.set(Math.cos(a)*0.4, 3.9, Math.sin(a)*0.4); g.add(jewel);
+  }
+
+  // arms that hang long, and legs under the robe
+  const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.12,1.5,8), body);
+  armL.position.set(-0.74, 1.6, 0.06); g.add(armL);
+  const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.12,1.5,8), body);
+  armR.position.set( 0.74, 1.6, 0.06); g.add(armR);
+  for(const a of [armL, armR]){
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.17,8,6), body);
+    hand.position.set(a.position.x, 0.82, 0.12); g.add(hand);
+  }
+  const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.15,1.0,8), body);
+  legL.position.set(-0.26, 0.5, 0); g.add(legL);
+  const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.15,1.0,8), body);
+  legR.position.set( 0.26, 0.5, 0); g.add(legR);
+
+  const L = new THREE.PointLight(0xffd166, 1.5, 16, 1.6);
+  L.position.y = 3.0; g.add(L);
+  g.userData = {legL:legL, legR:legR, armL:armL, armR:armR, head:head};
+  g.visible = false;
+  return g;
+}
+
+
+
+/* ======================= the prison, five living things ==================
+   The castle's four are machinery and furniture: a ram, a volley of bolts, a
+   painting, a suit of armour. Down here nothing is built. Everything that
+   comes at you in the prison is alive, and the rules are the four from
+   chapter one again: do not look, turn round, one pass, four passes. */
+
+/* ----------------------------------------------------------------- LUNGE
+   One pass. Low, long, far too many legs, and it comes up the block once at
+   a flat sprint. Get behind a wardrobe door before it arrives. */
+function makeLunge(){
+  const g = new THREE.Group();
+  const hide = new THREE.MeshLambertMaterial({color:0x3b2b2b, emissive:0x120a0a});
+  const wet  = new THREE.MeshLambertMaterial({color:0x5a3034, emissive:0x1c0a0c});
+
+  // a long spine of segments, thick at the shoulder and tapering back
+  const segs = [];
+  for(let i=0;i<7;i++){
+    const rr = 0.62 - i*0.055;
+    const sg = new THREE.Mesh(new THREE.SphereGeometry(rr, 12, 9), hide);
+    sg.position.set(0, 1.25, 1.7 - i*0.72);
+    sg.scale.set(1, 0.9, 1.25);
+    g.add(sg); segs.push(sg);
+  }
+  // the head: a wedge of jaw, no eyes worth speaking of
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.56,14,10), hide);
+  skull.position.set(0, 1.3, 2.5); skull.scale.set(0.9,0.8,1.3); g.add(skull);
+  const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.74,0.3,0.9), wet);
+  jaw.position.set(0, 1.02, 2.78); g.add(jaw);
+  for(let i=0;i<9;i++){
+    const t = (i+0.5)/9;
+    for(const sy of [1,-1]){
+      const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.065,0.3,4), MAT.white);
+      tooth.position.set(-0.33+0.66*t, 1.18 + sy*0.16, 2.95);
+      tooth.rotation.x = sy>0 ? Math.PI/2 : -Math.PI/2;
+      g.add(tooth);
+    }
+  }
+  for(const sx of [-1,1]){
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.085,8,6), MAT.eye);
+    e.position.set(sx*0.26, 1.52, 2.82); g.add(e);
+  }
+  // the legs. Far too many of them, and they all move.
+  const chips = [];
+  for(let i=0;i<6;i++){
+    for(const sx of [-1,1]){
+      const leg = new THREE.Group();
+      const up = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.08,1.0,6), hide);
+      up.position.y = -0.5; leg.add(up);
+      const lo = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.04,0.9,6), hide);
+      lo.position.set(0,-1.3,0.22); lo.rotation.x = 0.35; leg.add(lo);
+      leg.position.set(sx*0.56, 1.3, 1.55 - i*0.62);
+      leg.rotation.z = sx*0.42;
+      g.add(leg); chips.push(leg);
+    }
+  }
+  const L = new THREE.PointLight(0xff6a4a, 2.2, 15, 1.5); L.position.y = 1.7; g.add(L);
+  g.userData = {chips:chips};
+  g.visible = false;
+  return g;
+}
+
+/* --------------------------------------------------------------- SKITTER
+   Four passes. Not one thing but a great many, pouring up the block and back
+   down it again, four times over. Stepping out between waves is how people
+   die to this one. */
+function makeSkitter(){
+  const g = new THREE.Group();
+  const shell = new THREE.MeshLambertMaterial({color:0x241d24, emissive:0x0c080c});
+  const limb  = new THREE.MeshLambertMaterial({color:0x4b3c33, emissive:0x120d0a});
+
+  const chips = [];
+  for(let i=0;i<22;i++){
+    const b = new THREE.Group();
+    const sz = 0.2 + (i%4)*0.07;
+    const body = new THREE.Mesh(new THREE.SphereGeometry(sz, 9, 7), shell);
+    body.scale.set(1, 0.7, 1.4); b.add(body);
+    const hd = new THREE.Mesh(new THREE.SphereGeometry(sz*0.6, 8, 6), shell);
+    hd.position.z = sz*1.3; b.add(hd);
+    for(const sx of [-1,1]) for(let k=0;k<3;k++){
+      const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.016,sz*1.7,4), limb);
+      lg.position.set(sx*sz*0.8, -sz*0.5, -sz*0.6 + k*sz*0.7);
+      lg.rotation.z = sx*0.8; b.add(lg);
+    }
+    for(const sx of [-1,1]){
+      const e = new THREE.Mesh(new THREE.SphereGeometry(0.03,6,5), MAT.eye);
+      e.position.set(sx*sz*0.3, sz*0.2, sz*1.6); b.add(e);
+    }
+    const a = (i/22)*Math.PI*2;
+    b.position.set(Math.cos(a)*(0.5+(i%5)*0.5), 0.12+(i%3)*0.22, Math.sin(a)*0.7-(i%4)*0.75);
+    b.userData = {a:a, y:b.position.y};
+    g.add(b); chips.push(b);
+  }
+  const L = new THREE.PointLight(0xffa060, 1.9, 13, 1.7); L.position.y = 0.8; g.add(L);
+  g.userData = {chips:chips};
+  g.visible = false;
+  return g;
+}
+
+/* ------------------------------------------------------------------ IRIS
+   Do not look at it. One enormous eye grown into the brickwork, lidded and
+   veined and anchored by a fistful of tendrils. It cannot reach you. It only
+   needs you to meet its gaze. */
+function makeIris(){
+  const g = new THREE.Group();
+  const meat = new THREE.MeshLambertMaterial({color:0x6d4347, emissive:0x200e10});
+  const lid  = new THREE.MeshLambertMaterial({color:0x4a2b2f, emissive:0x160809});
+  const sclera = new THREE.MeshLambertMaterial({color:0xe8e2d4, emissive:0x2a2822});
+
+  const socket = new THREE.Mesh(new THREE.SphereGeometry(0.95, 16, 12), meat);
+  socket.scale.set(1, 0.9, 0.55); socket.position.z = -0.25; g.add(socket);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.62, 18, 14), sclera);
+  ball.position.z = 0.16; g.add(ball);
+  const ring = new THREE.Mesh(new THREE.CircleGeometry(0.34, 20),
+    new THREE.MeshBasicMaterial({color:0xd8a12c}));
+  ring.position.z = 0.74; g.add(ring);
+  const pupil = new THREE.Mesh(new THREE.CircleGeometry(0.15, 18), MAT.dark);
+  pupil.position.z = 0.76; g.add(pupil);
+  // lids above and below, part shut
+  for(const sy of [1,-1]){
+    const l = new THREE.Mesh(new THREE.SphereGeometry(0.7, 16, 8, 0, Math.PI*2, 0, Math.PI/2),
+                             lid);
+    l.position.set(0, sy*0.26, 0.12);
+    l.rotation.x = sy>0 ? 0.35 : Math.PI-0.35;
+    l.scale.set(1,0.8,0.9);
+    g.add(l);
+  }
+  // tendrils holding it into the wall
+  for(let i=0;i<9;i++){
+    const a = i/9*Math.PI*2;
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.025,1.1,5), meat);
+    t.position.set(Math.cos(a)*0.95, Math.sin(a)*0.82, -0.5);
+    t.rotation.set(Math.PI/2*0.75, 0, -a);
+    g.add(t);
+  }
+  const L = new THREE.PointLight(0xffc24a, 0.9, 9, 1.8);
+  L.position.set(0, 0, 0.9); g.add(L);
+  g.userData = {light:L, ball:ball, pupil:pupil, ring:ring};
+  g.visible = false;
+  return g;
+}
+
+/* ---------------------------------------------------------------- MUTTER
+   Behind you, but down at your knees: a small huddled thing, arms round its
+   own shins, head tucked forward, whispering. Barely a metre of it. The rule
+   has not changed, only the size of the thing keeping it: turn round and look
+   at it and it stops where it is. Keep your back to it and it keeps coming. */
+function makeMutter(){
+  const g = new THREE.Group();
+  const flesh = new THREE.MeshLambertMaterial({color:0xa09583, emissive:0x1c1915});
+  const dim   = new THREE.MeshLambertMaterial({color:0x6d6354, emissive:0x121009});
+
+  // a bundle of itself, knees drawn up under its chin
+  const hump = new THREE.Mesh(new THREE.SphereGeometry(0.37,14,11), flesh);
+  hump.position.set(0,0.37,-0.02); hump.scale.set(1.08,0.98,1.0); g.add(hump);
+  for(let i=0;i<4;i++){                        // a ridged back, turned away
+    const rib = new THREE.Mesh(new THREE.TorusGeometry(0.21-i*0.035,0.024,5,11), dim);
+    rib.position.set(0, 0.34+i*0.11, -0.2+i*0.045);
+    rib.rotation.x = 1.15; g.add(rib);
+  }
+  for(const sx of [-1,1]){                     // the knees
+    const knee = new THREE.Mesh(new THREE.SphereGeometry(0.16,10,8), flesh);
+    knee.position.set(sx*0.2, 0.25, 0.25); g.add(knee);
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.065,0.3,7), flesh);
+    shin.position.set(sx*0.2, 0.1, 0.3); shin.rotation.x = 0.5; g.add(shin);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.14,0.07,0.26), flesh);
+    foot.position.set(sx*0.2, 0.04, 0.38); g.add(foot);
+  }
+  /* The arms go round the shins rather than hanging. Nothing about it reaches
+     for you, which is the point of the new shape. */
+  const arms = [];
+  for(const sx of [-1,1]){
+    const up = new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.05,0.38,7), flesh);
+    up.position.set(sx*0.3, 0.33, 0.16); up.rotation.z = sx*0.5; up.rotation.x = 0.7;
+    g.add(up); arms.push(up);
+    const lo = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.042,0.34,7), flesh);
+    lo.position.set(sx*0.14, 0.2, 0.33); lo.rotation.z = sx*1.15; g.add(lo);
+    for(let k=0;k<3;k++){
+      const f = new THREE.Mesh(new THREE.CylinderGeometry(0.017,0.011,0.12,5), flesh);
+      f.position.set(sx*0.02 - sx*k*0.03, 0.17, 0.42); f.rotation.x = 0.6; g.add(f);
+    }
+  }
+  /* The head is tucked low and already craning up at you, so the body only
+     ever has to turn on the spot: no tipping the whole thing backwards. */
+  const head = new THREE.Group();
+  head.position.set(0, 0.73, 0.14);
+  head.rotation.x = -0.42;
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.22,14,11), flesh);
+  skull.scale.set(1.0,0.94,0.96); head.add(skull);
+  for(const sx of [-1,1]){                     // eyes grown shut
+    const seam = new THREE.Mesh(new THREE.BoxGeometry(0.1,0.024,0.04), dim);
+    seam.position.set(sx*0.085, 0.05, 0.2); head.add(seam);
+    for(let k=0;k<4;k++){
+      const st = new THREE.Mesh(new THREE.BoxGeometry(0.014,0.05,0.02), dim);
+      st.position.set(sx*0.085 - 0.03 + k*0.02, 0.05, 0.21); head.add(st);
+    }
+  }
+  const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.1,10,8), MAT.gum);
+  mouth.position.set(0,-0.08,0.18); mouth.scale.set(1,0.7,0.5); head.add(mouth);
+  for(let i=0;i<7;i++){
+    const t = new THREE.Mesh(new THREE.BoxGeometry(0.02,0.05,0.016), MAT.white);
+    t.position.set(-0.062+0.021*i, -0.05, 0.25); head.add(t);
+  }
+  for(let i=0;i<6;i++){                        // a few thin hairs, nothing more
+    const h = new THREE.Mesh(new THREE.CylinderGeometry(0.006,0.003,0.16,4), dim);
+    h.position.set(-0.08+i*0.032, 0.22, -0.02); h.rotation.z = (i-2.5)*0.2; head.add(h);
+  }
+  g.add(head);
+
+  const L = new THREE.PointLight(0xffd0a0, 1.0, 8, 1.8);
+  L.position.y = 0.7; g.add(L);
+  g.userData = {head:head, mouth:mouth, arms:arms, small:true};
+  g.visible = false;
+  return g;
+}
+
+/* ---------------------------------------------------------------- KEEPER
+   Two chases, and nothing else like him. Kingsman's build with the crown and
+   the X taken off, the head turned white, two black rhombus eyes set into it,
+   and chain wound over all of him. He does not stop at a floor. He stops
+   when the stretch is behind you. */
+function makeKeeper(){
+  const g = new THREE.Group();
+  const body = new THREE.MeshLambertMaterial({color:0x0b0b0f, emissive:0x05050a});
+  const robe = new THREE.MeshLambertMaterial({color:0x121218, emissive:0x070709});
+  const chain= new THREE.MeshLambertMaterial({color:0x6e6a62, emissive:0x1a1814});
+
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.52,0.78,1.7,10), robe);
+  trunk.position.y = 1.5; g.add(trunk);
+  const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.78,1.05,0.8,10), robe);
+  hem.position.y = 0.4; g.add(hem);
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(1.1,0.7,0.6), body);
+  chest.position.y = 2.2; g.add(chest);
+  for(const sx of [-1,1]){
+    const sh = new THREE.Mesh(new THREE.SphereGeometry(0.3,10,8), body);
+    sh.position.set(sx*0.62, 2.34, 0); sh.scale.y = 0.72; g.add(sh);
+  }
+
+  /* The head. White, round, and two black rhombi for eyes: an octahedron
+     flattened to a diamond and laid on the skin, same trick as the X was. */
+  const head = new THREE.Group();
+  head.position.y = 2.92;
+  const HR = 0.44;
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(HR, 18, 14),
+    new THREE.MeshLambertMaterial({color:0xf2efe4, emissive:0x3a3932}));
+  head.add(skull);
+  for(const sx of [-1,1]){
+    const e = new THREE.Mesh(new THREE.OctahedronGeometry(0.135), MAT.dark);
+    e.scale.set(0.8, 1.25, 0.3);
+    e.position.set(sx*0.165, 0.075, HR*0.93);
+    e.lookAt(sx*0.66, 0.3, HR*4);
+    head.add(e);
+  }
+  g.add(head);
+
+  // chain, wound round the head, the chest and both arms
+  const rings = [];
+  const wrap = function(parent, rad, y, n, tilt){
+    for(let i=0;i<n;i++){
+      const a = i/n*Math.PI*2;
+      const lk = new THREE.Mesh(new THREE.TorusGeometry(0.075,0.025,5,9), chain);
+      lk.position.set(Math.cos(a)*rad, y, Math.sin(a)*rad);
+      lk.rotation.set(Math.PI/2 + (i%2 ? 0 : 1.2), -a, tilt||0);
+      parent.add(lk); rings.push(lk);
+    }
+  };
+  wrap(head, HR*0.99, 0.02, 10, 0);
+  wrap(head, HR*0.82, 0.3, 8, 0);
+  wrap(g, 0.84, 2.24, 12, 0);
+  wrap(g, 0.86, 1.86, 12, 0);
+  wrap(g, 0.74, 1.3, 11, 0);
+  // and a length of it slung between the shoulders
+  for(let i=0;i<9;i++){
+    const t = i/8;
+    const lk = new THREE.Mesh(new THREE.TorusGeometry(0.08,0.026,5,9), chain);
+    lk.position.set(-0.6 + 1.2*t, 2.5 - Math.sin(t*Math.PI)*0.42, 0.34);
+    lk.rotation.set(1.3, 0, (t-0.5)*1.6);
+    g.add(lk); rings.push(lk);
+  }
+
+  const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.12,1.5,8), body);
+  armL.position.set(-0.74, 1.6, 0.06); g.add(armL);
+  const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.12,1.5,8), body);
+  armR.position.set( 0.74, 1.6, 0.06); g.add(armR);
+  for(const a of [armL, armR]){
+    for(let i=0;i<4;i++){
+      const lk = new THREE.Mesh(new THREE.TorusGeometry(0.17,0.026,5,9), chain);
+      lk.position.set(a.position.x, 2.2 - i*0.4, 0.06);
+      lk.rotation.set(Math.PI/2, 0, i*0.5);
+      g.add(lk); rings.push(lk);
+    }
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.17,8,6), body);
+    hand.position.set(a.position.x, 0.82, 0.12); g.add(hand);
+  }
+  const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.15,1.0,8), body);
+  legL.position.set(-0.26, 0.5, 0); g.add(legL);
+  const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.15,1.0,8), body);
+  legR.position.set( 0.26, 0.5, 0); g.add(legR);
+
+  const L = new THREE.PointLight(0xdfe6ff, 1.7, 18, 1.6);
+  L.position.y = 3.0; g.add(L);
+  g.userData = {legL:legL, legR:legR, armL:armL, armR:armR, head:head, rings:rings};
+  g.visible = false;
+  return g;
+}
+
+/* ================================ jumpscares ================================ */
+function drawScare(ctx, kind, W, H){
+  const cx = W/2, cy = H*0.52, u = Math.min(W,H)/100;   // u = 1% of the short side
+  ctx.fillStyle = "#000"; ctx.fillRect(0,0,W,H);
+
+  if(kind==="RAM"){
+    // the iron head of the ram, filling the frame
+    ctx.fillStyle="#2a2e34";
+    ctx.beginPath(); ctx.ellipse(cx,cy,u*44,u*40,0,0,7); ctx.fill();
+    ctx.fillStyle="#3a3f46";
+    ctx.beginPath(); ctx.ellipse(cx,cy,u*34,u*31,0,0,7); ctx.fill();
+    for(let i=0;i<7;i++){
+      const a=i/7*Math.PI*2;
+      ctx.fillStyle="#555b64";
+      ctx.beginPath();
+      ctx.moveTo(cx+Math.cos(a)*u*30, cy+Math.sin(a)*u*28);
+      ctx.lineTo(cx+Math.cos(a+0.26)*u*16, cy+Math.sin(a+0.26)*u*15);
+      ctx.lineTo(cx+Math.cos(a-0.26)*u*16, cy+Math.sin(a-0.26)*u*15);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle="#0a0a0c";
+    ctx.beginPath(); ctx.ellipse(cx,cy,u*13,u*12,0,0,7); ctx.fill();
+    ctx.strokeStyle="#8a929c"; ctx.lineWidth=u*2.2;
+    for(const r of [u*34,u*44]){ ctx.beginPath(); ctx.ellipse(cx,cy,r,r*0.92,0,0,7); ctx.stroke(); }
+  }
+
+  else if(kind==="VOLLEY"){
+    // bolts coming at the camera, points first
+    for(let i=0;i<22;i++){
+      const a=i/22*Math.PI*2, r=u*(10+((i%4)*11));
+      const px=cx+Math.cos(a)*r, py=cy+Math.sin(a)*r;
+      ctx.strokeStyle="#6a6052"; ctx.lineWidth=u*2.4;
+      ctx.beginPath(); ctx.moveTo(px,py);
+      ctx.lineTo(cx+Math.cos(a)*(r+u*34), cy+Math.sin(a)*(r+u*34)); ctx.stroke();
+      ctx.fillStyle="#b9c3d0";
+      ctx.beginPath(); ctx.arc(px,py,u*3.4,0,7); ctx.fill();
+    }
+    ctx.fillStyle="#13131a";
+    ctx.beginPath(); ctx.ellipse(cx,cy,u*21,u*25,0,0,7); ctx.fill();
+    ctx.fillStyle="#ffb020";
+    for(const sx of [-1,1]){
+      ctx.beginPath();
+      ctx.moveTo(cx+sx*u*5, cy-u*9);
+      ctx.lineTo(cx+sx*u*15, cy-u*4);
+      ctx.lineTo(cx+sx*u*6, cy+u*1);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+
+  else if(kind==="PORTRAIT"){
+    // the sitter, leaning out of the frame
+    ctx.fillStyle="#9c7a32"; ctx.fillRect(cx-u*40, cy-u*46, u*80, u*92);
+    ctx.fillStyle="#15120e"; ctx.fillRect(cx-u*33, cy-u*39, u*66, u*78);
+    ctx.fillStyle="#c9bda4";
+    ctx.beginPath(); ctx.ellipse(cx,cy-u*4,u*25,u*31,0,0,7); ctx.fill();
+    ctx.fillStyle="#2a2219";
+    ctx.beginPath(); ctx.ellipse(cx,cy+u*44,u*44,u*26,0,0,7); ctx.fill();
+    ctx.fillStyle="#f2ecdd";
+    ctx.beginPath(); ctx.ellipse(cx-u*9,cy-u*9,u*8.5,u*6,0,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx+u*9,cy-u*9,u*8.5,u*6,0,0,7); ctx.fill();
+    ctx.fillStyle="#07060a";
+    ctx.beginPath(); ctx.arc(cx-u*9,cy-u*8,u*4.6,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx+u*9,cy-u*8,u*4.6,0,7); ctx.fill();
+    ctx.fillStyle="#1a0d0a";
+    ctx.beginPath(); ctx.ellipse(cx,cy+u*14,u*9,u*13,0,0,7); ctx.fill();
+    ctx.strokeStyle="#9c7a32"; ctx.lineWidth=u*3;
+    ctx.strokeRect(cx-u*40, cy-u*46, u*80, u*92);
+  }
+
+  else if(kind==="CLATTER"){
+    // the helm, visor level with yours
+    ctx.fillStyle="#7a818c";
+    ctx.beginPath(); ctx.ellipse(cx,cy,u*27,u*33,0,0,7); ctx.fill();
+    ctx.fillStyle="#5d646e";
+    ctx.beginPath(); ctx.ellipse(cx,cy+u*10,u*25,u*22,0,0,7); ctx.fill();
+    ctx.fillStyle="#2a2e34"; ctx.fillRect(cx-u*21, cy-u*7, u*42, u*7);
+    ctx.fillStyle="#ffb020"; ctx.fillRect(cx-u*17, cy-u*5.2, u*34, u*2.6);
+    for(let i=0;i<6;i++) {
+      ctx.fillStyle="#2a2e34";
+      ctx.fillRect(cx-u*18+i*u*7, cy+u*6, u*3.4, u*12);
+    }
+    ctx.fillStyle="#3a3f46"; ctx.fillRect(cx-u*3, cy-u*40, u*6, u*16);
+    ctx.strokeStyle="#9aa3ae"; ctx.lineWidth=u*2;
+    ctx.beginPath(); ctx.ellipse(cx,cy,u*27,u*33,0,0,7); ctx.stroke();
+  }
+
+  else if(kind==="UNDERSTUDY"){
+    // a long pale face, far too close, and the gouges across it
+    ctx.fillStyle="#b4a78e";
+    ctx.beginPath(); ctx.ellipse(cx,cy-u*2,u*25,u*41,0,0,7); ctx.fill();
+    ctx.fillStyle="#9d917a";
+    ctx.beginPath(); ctx.ellipse(cx,cy+u*26,u*18,u*17,0,0,7); ctx.fill();
+    // sockets
+    ctx.fillStyle="#2a241c";
+    for(const sx of [-1,1]){
+      ctx.beginPath(); ctx.ellipse(cx+sx*u*10,cy-u*12,u*7.5,u*9,0,0,7); ctx.fill();
+    }
+    ctx.fillStyle="#ffb020";
+    for(const sx of [-1,1]){
+      ctx.beginPath(); ctx.arc(cx+sx*u*10,cy-u*11,u*2.4,0,7); ctx.fill();
+    }
+    // the mouth, open, with teeth that do not line up
+    ctx.fillStyle="#4a2026";
+    ctx.beginPath(); ctx.ellipse(cx,cy+u*22,u*13,u*16,0,0,7); ctx.fill();
+    ctx.fillStyle="#e2d8c2";
+    for(let i=0;i<9;i++){
+      const px=cx-u*11+i*u*2.7, h=u*(5+((i%3)*3.2));
+      ctx.beginPath();
+      ctx.moveTo(px,cy+u*8); ctx.lineTo(px+u*2.2,cy+u*8); ctx.lineTo(px+u*1.1,cy+u*8+h);
+      ctx.closePath(); ctx.fill();
+      const h2=u*(4+((i%2)*3));
+      ctx.beginPath();
+      ctx.moveTo(px,cy+u*36); ctx.lineTo(px+u*2.2,cy+u*36); ctx.lineTo(px+u*1.1,cy+u*36-h2);
+      ctx.closePath(); ctx.fill();
+    }
+    // four gouges raked across the whole frame
+    ctx.strokeStyle="#1a150f"; ctx.lineWidth=u*3.4; ctx.lineCap="round";
+    for(let i=0;i<4;i++){
+      ctx.beginPath();
+      ctx.moveTo(cx-u*44+i*u*9, cy-u*48);
+      ctx.lineTo(cx-u*22+i*u*9, cy+u*48);
+      ctx.stroke();
+    }
+    ctx.strokeStyle="rgba(226,216,194,.5)"; ctx.lineWidth=u*1.1;
+    for(let i=0;i<4;i++){
+      ctx.beginPath();
+      ctx.moveTo(cx-u*42+i*u*9, cy-u*48);
+      ctx.lineTo(cx-u*20+i*u*9, cy+u*48);
+      ctx.stroke();
+    }
+  }
+
+  else if(kind==="LUNGE"){
+    // a jaw filling the screen, open
+    ctx.fillStyle="#2a1010"; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle="#0a0304";
+    ctx.beginPath(); ctx.ellipse(cx,cy,42*u,30*u,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#f4f1e6";
+    for(let i=0;i<13;i++){
+      const x = cx-38*u + i*6.3*u;
+      ctx.beginPath(); ctx.moveTo(x,cy-29*u); ctx.lineTo(x+3.1*u,cy-11*u);
+      ctx.lineTo(x+6.2*u,cy-29*u); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x,cy+29*u); ctx.lineTo(x+3.1*u,cy+11*u);
+      ctx.lineTo(x+6.2*u,cy+29*u); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle="#ffb020";
+    for(const sx of [-1,1]){
+      ctx.beginPath(); ctx.ellipse(cx+sx*16*u,cy-34*u,3.4*u,3.4*u,0,0,Math.PI*2); ctx.fill();
+    }
+  }
+  else if(kind==="SKITTER"){
+    // the whole screen crawling
+    ctx.fillStyle="#120d12"; ctx.fillRect(0,0,W,H);
+    for(let i=0;i<150;i++){
+      const a = (i*2.399);
+      const rr = 6*u + (i%12)*4*u;
+      const x = cx + Math.cos(a)*rr*1.5, y = cy + Math.sin(a)*rr;
+      const sz = 1.6*u + (i%4)*0.7*u;
+      ctx.fillStyle="#241d24";
+      ctx.beginPath(); ctx.ellipse(x,y,sz*1.5,sz,a,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle="#4b3c33"; ctx.lineWidth=0.3*u;
+      for(const sx of [-1,1]){
+        ctx.beginPath(); ctx.moveTo(x,y);
+        ctx.lineTo(x+sx*sz*2.2, y+sz*1.8); ctx.stroke();
+      }
+      ctx.fillStyle="#ffb020";
+      ctx.beginPath(); ctx.ellipse(x+sz*1.2,y,0.5*u,0.5*u,0,0,Math.PI*2); ctx.fill();
+    }
+  }
+  else if(kind==="IRIS"){
+    ctx.fillStyle="#1a0f10"; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle="#6d4347";
+    ctx.beginPath(); ctx.ellipse(cx,cy,46*u,38*u,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#e8e2d4";
+    ctx.beginPath(); ctx.ellipse(cx,cy,33*u,27*u,0,0,Math.PI*2); ctx.fill();
+    // the veins
+    ctx.strokeStyle="#9c3a3a"; ctx.lineWidth=0.7*u;
+    for(let i=0;i<22;i++){
+      const a = i/22*Math.PI*2;
+      ctx.beginPath(); ctx.moveTo(cx+Math.cos(a)*32*u, cy+Math.sin(a)*26*u);
+      ctx.lineTo(cx+Math.cos(a+0.2)*16*u, cy+Math.sin(a+0.2)*13*u); ctx.stroke();
+    }
+    const gg = ctx.createRadialGradient(cx,cy,2*u,cx,cy,17*u);
+    gg.addColorStop(0,"#f0c040"); gg.addColorStop(1,"#8a5c10");
+    ctx.fillStyle=gg;
+    ctx.beginPath(); ctx.ellipse(cx,cy,17*u,17*u,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#04060b";
+    ctx.beginPath(); ctx.ellipse(cx,cy,7.5*u,7.5*u,0,0,Math.PI*2); ctx.fill();
+  }
+  else if(kind==="MUTTER"){
+    ctx.fillStyle="#0a0a0c"; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle="#a09583";
+    ctx.beginPath(); ctx.ellipse(cx,cy,31*u,32*u,0,0,Math.PI*2); ctx.fill();
+    // the few hairs
+    ctx.strokeStyle="#6d6354"; ctx.lineWidth=0.8*u;
+    for(let i=0;i<9;i++){
+      const x = cx-12*u+i*3*u;
+      ctx.beginPath(); ctx.moveTo(x, cy-30*u); ctx.lineTo(x+(i-4)*1.2*u, cy-38*u); ctx.stroke();
+    }
+    // the eyes grown shut
+    ctx.strokeStyle="#5a5144"; ctx.lineWidth=1.6*u;
+    for(const sx of [-1,1]){
+      ctx.beginPath(); ctx.moveTo(cx+sx*13*u-7*u, cy-10*u);
+      ctx.lineTo(cx+sx*13*u+7*u, cy-9*u); ctx.stroke();
+      for(let i=0;i<5;i++){
+        const x = cx+sx*13*u-6*u+i*3*u;
+        ctx.beginPath(); ctx.moveTo(x, cy-13*u); ctx.lineTo(x, cy-6*u); ctx.stroke();
+      }
+    }
+    // and the mouth, mid word
+    ctx.fillStyle="#4a2026";
+    ctx.beginPath(); ctx.ellipse(cx,cy+16*u,11*u,8*u,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#f4f1e6";
+    for(let i=0;i<9;i++){
+      const x = cx-9*u+i*2.3*u;
+      ctx.fillRect(x, cy+9*u, 1.6*u, 4*u);
+      ctx.fillRect(x, cy+20*u, 1.6*u, 3.4*u);
+    }
+  }
+  else if(kind==="KEEPER"){
+    ctx.fillStyle="#07070a"; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle="#f2efe4";
+    ctx.beginPath(); ctx.ellipse(cx,cy,37*u,37*u,0,0,Math.PI*2); ctx.fill();
+    // two black rhombi
+    ctx.fillStyle="#04060b";
+    for(const sx of [-1,1]){
+      const ex = cx + sx*14*u, ey = cy - 4*u;
+      ctx.beginPath();
+      ctx.moveTo(ex, ey-11*u); ctx.lineTo(ex+7*u, ey);
+      ctx.lineTo(ex, ey+11*u); ctx.lineTo(ex-7*u, ey);
+      ctx.closePath(); ctx.fill();
+    }
+    // chain across the face
+    ctx.strokeStyle="#6e6a62"; ctx.lineWidth=2.4*u;
+    for(const yy of [cy-26*u, cy+14*u, cy+26*u]){
+      ctx.beginPath();
+      for(let i=0;i<=20;i++){
+        const x = cx-36*u + i*3.6*u;
+        const y = yy + Math.sin(i*1.1)*2.2*u;
+        if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+      for(let i=0;i<10;i++){
+        ctx.beginPath();
+        ctx.ellipse(cx-34*u+i*7.2*u, yy, 3.2*u, 2.1*u, 0, 0, Math.PI*2);
+        ctx.stroke();
+      }
+    }
+  }
+  else if(kind==="KINGSMAN"){
+    // the crown, the black head, and the white X
+    ctx.fillStyle="#0b0b0f";
+    ctx.beginPath(); ctx.ellipse(cx, cy+u*4, u*31, u*33, 0, 0, 7); ctx.fill();
+    ctx.fillStyle="#e8c24a";
+    ctx.fillRect(cx-u*26, cy-u*36, u*52, u*11);
+    for(let i=0;i<7;i++){
+      const px = cx-u*26+i*u*8.6;
+      ctx.beginPath();
+      ctx.moveTo(px, cy-u*36);
+      ctx.lineTo(px+u*4.3, cy-u*50);
+      ctx.lineTo(px+u*8.6, cy-u*36);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.strokeStyle="#f4f1e6"; ctx.lineWidth=u*9; ctx.lineCap="butt";
+    ctx.beginPath(); ctx.moveTo(cx-u*25, cy-u*20); ctx.lineTo(cx+u*25, cy+u*30); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx+u*25, cy-u*20); ctx.lineTo(cx-u*25, cy+u*30); ctx.stroke();
+    ctx.fillStyle="#121218";
+    ctx.fillRect(cx-u*44, cy+u*36, u*88, u*30);
+  }
+}
+
+
+let scareTimer = null;
+function jumpscare(kind, ms, done){
+  const el = UI.scare, cv = UI.scarecv;
+  if(!el || !cv){ if(done) done(); return; }
+  const W = Math.min(innerWidth, 1400), H = Math.min(innerHeight, 1000);
+  cv.width = W; cv.height = H;
+  drawScare(cv.getContext("2d"), kind, W, H);
+  el.style.display = "block";
+  el.classList.remove("go");
+  void el.offsetWidth;                 // restart the animation
+  el.classList.add("go");
+  Snd.scream(); Snd.thud(0.9);
+  clearTimeout(scareTimer);
+  scareTimer = setTimeout(function(){
+    el.classList.remove("go");
+    el.style.display = "none";
+    if(done) done();
+  }, ms || 1150);
+}
+function hideScare(){
+  clearTimeout(scareTimer);
+  if(UI.scare){ UI.scare.classList.remove("go"); UI.scare.style.display="none"; }
+}
+
+/* ================================ state ================================ */
+const S = {
+  running:false, dead:false, won:false,
+  pos:new THREE.Vector3(), vel:new THREE.Vector3(),
+  yaw:0, pitch:0,
+  hp:100, sta:100, lastHurt:-99,
+  cur:0, keys:0, hidden:null,
+  t:0, bob:0, flicker:1, locked:false, gotKey:false,
+  touch:false, touchRun:false, stick:{on:false, x:0, y:0},
+  ev:{kind:null, phase:"", t:0, room:-1, pass:0, path:null, dist:0, total:0},
+  killer:null,
+  sprinting:false,                 // Toll listens to this and nothing else
+  gold:false,                      // the golden key, out of the fifteen lockers
+  ks:{on:false, pending:false, x:0, z:0, gait:0, stepT:0, dist:99, risen:0,
+      done:false, grace:0},
+  blackout:0, blend:0, camShake:0, cineBob:0,
+  wing:"castle", warpWing:"castle", // which set of a hundred floors you are in
+  kp:{on:false, c:-1, s:0, gait:0, stepT:0, dist:99, grace:0}, // Keeper, mid chase
+  warp:{on:false, t:0, phase:""},   // the hub door is a one way trip
+  under:{on:false, t:0, cl:null},   // the Understudy, mid lunge
+  seen:{RAM:false,VOLLEY:false,PORTRAIT:false,CLATTER:false,UNDERSTUDY:false,
+        KINGSMAN:false,LOCK:false,ATTIC:false,
+        LUNGE:false,SKITTER:false,IRIS:false,MUTTER:false,KEEPER:false}
+};
+
+
+function clearEvent(){ S.ev = {kind:null,phase:"",t:0,room:-1,pass:0,path:null,dist:0,total:0}; }
+
+const held = {};
+const SWALLOW = {ArrowUp:1,ArrowDown:1,ArrowLeft:1,ArrowRight:1,Space:1,PageUp:1,PageDown:1};
+
+function focusGame(){
+  try{ window.focus(); }catch(e){}
+  try{ canvas.focus({preventScroll:true}); }catch(e){}
+}
+
+// keys arrive on whichever node has focus, so listen on both and dedupe by timestamp
+function onKeyDown(e){
+  if(e.__seen) return;            // fires on canvas then bubbles to window
+  e.__seen = true;
+  held[e.code] = true;
+  S.gotKey = true;
+  if(SWALLOW[e.code]) e.preventDefault();
+  if(e.code==="KeyE") interact();
+  if(e.code==="KeyR" && (S.dead||S.won)) restart();
+}
+function onKeyUp(e){ held[e.code] = false; }
+
+addEventListener("keydown", onKeyDown);
+addEventListener("keyup", onKeyUp);
+canvas.addEventListener("keydown", onKeyDown);
+canvas.addEventListener("keyup", onKeyUp);
+
+// never leave a key stuck down when the window loses focus
+addEventListener("blur", function(){ for(const k in held) held[k] = false; dragging = false; });
+
+canvas.addEventListener("click", function(){
+  if(S.running && !S.dead && !S.won) lockPointer();
+});
+function lockPointer(){ if(S.touch) return; try{ canvas.requestPointerLock(); }catch(e){} }
+function unlockPointer(){ try{ document.exitPointerLock(); }catch(e){} }
+
+/* Look control.
+   Preferred path is pointer lock. When that is refused (common inside an
+   embedded frame) we fall back to click-and-drag, and the arrow keys turn
+   the view either way, so a full 360 is always available. */
+let dragging = false, lastX = 0, lastY = 0;
+
+function applyLook(dx, dy){
+  S.yaw   -= dx * CFG.SENS;
+  S.pitch -= dy * CFG.SENS;
+  if(S.pitch >  1.55) S.pitch =  1.55;
+  if(S.pitch < -1.55) S.pitch = -1.55;
+}
+
+canvas.addEventListener("mousedown", function(e){
+  focusGame();
+  if(!S.running || S.dead || S.won) return;
+  if(document.pointerLockElement === canvas) return;
+  dragging = true; lastX = e.clientX; lastY = e.clientY;
+});
+addEventListener("mouseup",    function(){ dragging = false; });
+addEventListener("mouseleave", function(){ dragging = false; });
+
+document.addEventListener("mousemove", function(e){
+  if(document.pointerLockElement === canvas){
+    applyLook(e.movementX || 0, e.movementY || 0);
+    return;
+  }
+  if(!dragging) return;
+  const dx = (e.movementX !== undefined) ? e.movementX : (e.clientX - lastX);
+  const dy = (e.movementY !== undefined) ? e.movementY : (e.clientY - lastY);
+  lastX = e.clientX; lastY = e.clientY;
+  applyLook(dx * 1.6, dy * 1.6);
+});
+
+document.addEventListener("pointerlockchange", function(){
+  S.locked = (document.pointerLockElement === canvas);
+  if(S.locked) dragging = false;
+  updateLookHint();
+});
+document.addEventListener("pointerlockerror", function(){
+  S.locked = false; updateLookHint();
+});
+
+/* ---------------------------- touch controls ----------------------------- */
+const TOUCH_RADIUS = 58;
+let stickId = null, stickOX = 0, stickOY = 0;
+let lookId = null, lookLX = 0, lookLY = 0;
+
+function enableTouch(){
+  if(S.touch) return;
+  S.touch = true;
+  document.getElementById("touch").classList.remove("hide");
+  CFG.WARN = 7.5;        // thumb-look is slower than a mouse, so widen the window
+  CFG.REACH = 3.9;
+  CFG.AIM = 0.10;
+  camera.fov = 82;       // more peripheral vision on a small screen
+  camera.updateProjectionMatrix();
+  updateLookHint();
+}
+
+function stickShow(x,y){
+  const el = document.getElementById("stick");
+  el.style.left = x + "px"; el.style.top = y + "px";
+  el.classList.add("on");
+}
+function stickHide(){
+  document.getElementById("stick").classList.remove("on");
+  document.getElementById("knob").style.transform = "";
+  S.stick.on = false; S.stick.x = 0; S.stick.y = 0;
+}
+
+function onTouchStart(e){
+  enableTouch();
+  focusGame();
+  if(!S.running || S.dead || S.won) return;
+  for(let i=0;i<e.changedTouches.length;i++){
+    const t = e.changedTouches[i];
+    if(t.clientX < innerWidth*0.45 && stickId === null){
+      stickId = t.identifier; stickOX = t.clientX; stickOY = t.clientY;
+      S.stick.on = true; S.stick.x = 0; S.stick.y = 0;
+      stickShow(stickOX, stickOY);
+    } else if(lookId === null){
+      lookId = t.identifier; lookLX = t.clientX; lookLY = t.clientY;
+    }
+  }
+  e.preventDefault();
+}
+
+function onTouchMove(e){
+  for(let i=0;i<e.changedTouches.length;i++){
+    const t = e.changedTouches[i];
+    if(t.identifier === stickId){
+      let dx = t.clientX - stickOX, dy = t.clientY - stickOY;
+      const d = Math.hypot(dx,dy);
+      if(d > TOUCH_RADIUS){ dx = dx/d*TOUCH_RADIUS; dy = dy/d*TOUCH_RADIUS; }
+      S.stick.x =  dx/TOUCH_RADIUS;
+      S.stick.y = -dy/TOUCH_RADIUS;
+      const k = document.getElementById("knob");
+      if(k) k.style.transform = "translate(" + dx + "px," + dy + "px)";
+    } else if(t.identifier === lookId){
+      applyLook((t.clientX-lookLX)*1.9, (t.clientY-lookLY)*1.9);
+      lookLX = t.clientX; lookLY = t.clientY;
+    }
+  }
+  e.preventDefault();
+}
+
+function onTouchEnd(e){
+  for(let i=0;i<e.changedTouches.length;i++){
+    const t = e.changedTouches[i];
+    if(t.identifier === stickId){ stickId = null; stickHide(); }
+    else if(t.identifier === lookId){ lookId = null; }
+  }
+}
+
+canvas.addEventListener("touchstart", onTouchStart, {passive:false});
+canvas.addEventListener("touchmove",  onTouchMove,  {passive:false});
+addEventListener("touchend", onTouchEnd);
+addEventListener("touchcancel", onTouchEnd);
+
+function bindTouchButtons(){
+  const act = document.getElementById("btnAct");
+  const run = document.getElementById("btnRun");
+  act.addEventListener("touchstart", function(e){
+    e.preventDefault(); e.stopPropagation(); enableTouch(); interact();
+  }, {passive:false});
+  act.addEventListener("click", function(e){ e.preventDefault(); interact(); });
+  run.addEventListener("touchstart", function(e){
+    e.preventDefault(); e.stopPropagation(); enableTouch();
+    S.touchRun = !S.touchRun; run.classList.toggle("on", S.touchRun);
+  }, {passive:false});
+  run.addEventListener("click", function(e){
+    e.preventDefault();
+    S.touchRun = !S.touchRun; run.classList.toggle("on", S.touchRun);
+  });
+}
+bindTouchButtons();
+
+// coarse pointers get the controls before they touch anything
+function hasTouchScreen(){
+  // any touchscreen at all, not just "is the main pointer a finger":
+  // an iPad in a keyboard/trackpad case reports a fine primary pointer
+  if((navigator.maxTouchPoints||0) > 0) return true;
+  if("ontouchstart" in window) return true;
+  try{ if(window.matchMedia("(any-pointer: coarse)").matches) return true; }catch(e){}
+  return false;
+}
+if(hasTouchScreen()){
+  enableTouch();
+  const how = document.getElementById("touchhow");
+  if(how) how.style.display = "block";
+}
+
+function updateLookHint(){
+  const el = document.getElementById("lookhint");
+  if(!el) return;
+  if(!S.running || S.touch){ el.style.opacity = 0; return; }
+  const parts = [];
+  if(!S.gotKey) parts.push("Click once inside the window, then WASD to move");
+  else if(!S.locked) parts.push("Hold the mouse and drag to look \u00b7 arrow keys turn");
+  el.textContent = parts.join("");
+  el.style.opacity = parts.length ? 1 : 0;
+}
+
+/* ================================ ui ================================ */
+const UI = {
+  n:document.querySelector("#counter .n"),
+  hp:document.querySelector("#hp i"),
+  sta:document.querySelector("#sta i"),
+  keys:document.getElementById("keys"),
+  prompt:document.getElementById("prompt"),
+  sub:document.getElementById("sub"),
+  hurt:document.getElementById("hurt"),
+  stare:document.getElementById("stare"),
+  near:document.getElementById("near"),
+  fade:document.getElementById("fade"),
+  white:document.getElementById("white"),
+  act:document.getElementById("btnAct"),
+  scare:document.getElementById("scare"),
+  scarecv:document.getElementById("scarecv"),
+  title:document.getElementById("title"),
+  dead:document.getElementById("dead"),
+  won:document.getElementById("won")
+};
+let subTimer=null;
+function say(text, ms){
+  UI.sub.textContent = text; UI.sub.style.opacity = 1;
+  clearTimeout(subTimer);
+  subTimer = setTimeout(function(){ UI.sub.style.opacity = 0; }, ms||4200);
+}
+function flashHurt(){ UI.hurt.style.opacity=0.9; setTimeout(function(){ UI.hurt.style.opacity=0; },170); }
+
+/* ================================ interaction ================================ */
+function lookDir(){ return {x:-Math.sin(S.yaw), z:-Math.cos(S.yaw)}; }
+
+function candidates(){
+  const out = [], r = rooms[S.cur];
+  if(!r) return out;
+  out.push({kind:"door", pos:r.exitPos, room:r});
+  // the attic is offered so that trying it tells you something, and refused
+  if(r.hub && r.attic)  out.push({kind:"attic", pos:r.attic, label:"The attic"});
+  if(r.hub && r.prison) out.push({kind:"prison", pos:r.prison, label:"The prison"});
+  // a wardrobe is no use at all while the Keeper is on the block
+  if(!S.kp.on) for(let k=0;k<r.closets.length;k++){
+    // a sealed cell's contents are visible and out of reach, bars being bars
+    if(r.closets[k].inCell && !r.cellOpen) continue;
+    out.push({kind:"closet", pos:r.closets[k].pos, label:"Hide", cl:r.closets[k]});
+  }
+  for(let k=0;k<r.furniture.length;k++){
+    if(r.furniture[k].inCell && !r.cellOpen) continue;
+    out.push({kind:"drawer", pos:r.furniture[k].pos, label:"Search", f:r.furniture[k]});
+  }
+  for(let k=0;k<r.lockers.length;k++) out.push({kind:"locker", pos:r.lockers[k].pos, label:"Open", lk:r.lockers[k]});
+  if(S.cur>0){
+    const pr = rooms[S.cur-1];
+    if(!pr.sealed && !S.kp.on)
+      for(let k=0;k<pr.closets.length;k++){
+        if(pr.closets[k].inCell && !pr.cellOpen) continue;
+        out.push({kind:"closet", pos:pr.closets[k].pos, label:"Hide", cl:pr.closets[k]});
+      }
+  }
+  return out;
+}
+
+function bestTarget(){
+  if(S.hidden) return null;
+  const dir = lookDir();
+  let best=null, bs=1e9;
+  const cs = candidates();
+  for(let i=0;i<cs.length;i++){
+    const c = cs[i];
+    const dx = c.pos.x-S.pos.x, dz = c.pos.y-S.pos.z;
+    const dist = Math.hypot(dx,dz);
+    if(dist > CFG.REACH) continue;
+    const dot = (dx*dir.x + dz*dir.z)/(dist||1);
+    if(dot < CFG.AIM) continue;
+    const score = dist - dot*1.3;
+    if(score < bs){ bs=score; best=c; }
+  }
+  return best;
+}
+
+const EMPTY = ["Empty.","A candle stub.","One glove.","Dust and a dead moth.","Nothing in here."];
+const BARE  = ["Empty.","Cobwebs.","A rusted hinge.","Nothing.","Rags."];
+
+function interact(){
+  if(!S.running || S.dead || S.won) return;
+  Snd.resume();
+
+  if(S.hidden){ leaveCloset(); return; }
+  const t = bestTarget();
+  if(!t) return;
+
+  if(t.kind==="attic"){
+    // boarded over, and it stays boarded over
+    Snd.thud(0.26);
+    say(S.seen.ATTIC ? "Still boarded."
+                     : "Boards nailed corner to corner. Not this one, not yet.", 3200);
+    S.seen.ATTIC = true;
+    return;
+  }
+
+  if(t.kind==="prison"){
+    const r = rooms[CFG.HUB];
+    if(S.warp.on) return;
+    Snd.creak(); Snd.bell();
+    S.warpWing = "prison";
+    S.warp = {on:true, t:0, phase:"open"};
+    if(r.pPane) r.pPane.visible = true;
+    say("Light behind the bars, and a hundred floors of it.", 3600);
+    return;
+  }
+
+  if(t.kind==="door"){
+    const r = t.room;
+    if(r.opened) return;
+    if(r.throne){
+      // the golden door: one key, and it is in this room somewhere
+      if(!S.gold){
+        Snd.thud(0.3);
+        say("A keyhole the size of your fist. The key is in one of the lockers.", 3400);
+        return;
+      }
+      if(r.goldHole) r.goldHole.material = MAT.gold;
+      r.opened = true;
+      walkBoxes.push(doorwayBox(r));
+      Snd.bell(); Snd.creak();
+      stopKingsman();
+      S.won = true;
+      setTimeout(function(){ if(!S.dead) win(); }, 450);
+      return;
+    }
+    if(S.wing === "prison" && r.i === CFG.KINGS_ROOM){
+      // the last gate. No boss behind it, just the outside
+      r.opened = true;
+      walkBoxes.push(doorwayBox(r));
+      Snd.bell(); Snd.creak();
+      stopChase();
+      S.won = true;
+      setTimeout(function(){ if(!S.dead) win(); }, 450);
+      return;
+    }
+    if(r.hub){
+      // no walkbox is added: you are not walking through this one
+      r.opened = true;
+      Snd.creak(); Snd.bell();
+      S.warpWing = "castle";
+      S.warp = {on:true, t:0, phase:"open"};
+      if(r.warpPane) r.warpPane.visible = true;
+      say("There is no room behind it. Only light.", 3600);
+      return;
+    }
+    if(r.locked && S.keys<=0){
+      Snd.thud(0.3);
+      say(S.seen.LOCK ? "Still locked." : "Chained shut. The key is in a chest on this floor.");
+      S.seen.LOCK = true;
+      return;
+    }
+    if(r.locked){ S.keys--; r.locked=false; Snd.bell(); }
+    r.opened = true;
+    walkBoxes.push(doorwayBox(r));
+    Snd.creak();
+  }
+  else if(t.kind==="closet"){
+    const cl = t.cl;
+    if(cl.under && !cl.spent){
+      /* It was never a hiding place. */
+      cl.spent = true;
+      cl.open = true;
+      const face = cl.face;
+      underMesh.position.set(cl.pos.x + face.x*0.5, 0, cl.pos.y + face.y*0.5);
+      underMesh.rotation.y = Math.atan2(face.x, face.y);
+      underMesh.visible = true;
+      S.under = {on:true, t:0, cl:cl};
+      Snd.burst(); Snd.creak();
+      damage(CFG.UNDER_DMG, "Something was already in there.", "UNDERSTUDY");
+      if(!S.dead) jumpscare("UNDERSTUDY", 1100);
+      if(!S.seen.UNDERSTUDY){ S.seen.UNDERSTUDY = true;
+        say("Not every wardrobe is empty. The clawed ones are not for hiding in.", 5600); }
+      return;
+    }
+    if(cl.under){ Snd.thud(0.22); say("The door hangs off it now.", 2200); return; }
+    enterCloset(cl);
+  }
+  else if(t.kind==="locker"){
+    if(t.lk.searched) return;
+    t.lk.searched = true;
+    t.lk.open = 1;
+    Snd.creak();
+    if(S.ks.on){                        // an iron door banging is not a quiet thing
+      if(!S.heardOnce){ S.heardOnce = true;
+        say("He heard that. Every locker you open tells him where you are.", 4200); }
+    }
+    if(t.lk.key){
+      S.gold = true;
+      Snd.bell();
+      say("The golden key. Get to the door.", 3600);
+    } else say(BARE[Math.floor(Math.random()*BARE.length)], 1500);
+  }
+  else if(t.kind==="drawer"){
+    if(t.f.searched) return;
+    t.f.searched = true;
+    Snd.creak();
+    if(t.f.drawers) for(let i=0;i<t.f.drawers.length;i++) t.f.drawers[i].position.z += 0.17;
+    if(t.f.key){ S.keys++; Snd.bell(); say("A brass key, tucked under the lining."); }
+    else say(EMPTY[Math.floor(Math.random()*EMPTY.length)], 1700);
+  }
+}
+
+function enterCloset(cl){
+  if(cl.under) return;              // never, spent or not
+  S.hidden = cl; cl.open = true; S.vel.set(0,0,0);
+}
+function leaveCloset(){
+  const cl = S.hidden;
+  S.pos.x = cl.pos.x + cl.face.x*1.4;
+  S.pos.z = cl.pos.y + cl.face.y*1.4;
+  cl.open = false; S.hidden = null;
+}
+
+
+/* ================================ movement ================================ */
+function walkable(x,z){
+  let ok = false;
+  for(let i=0;i<walkBoxes.length;i++) if(inBox(walkBoxes[i],x,z)){ ok=true; break; }
+  if(!ok) return false;
+  for(let i=0;i<blockers.length;i++) if(inBox(blockers[i],x,z)) return false;
+  return true;
+}
+
+function updatePlayer(dt){
+  // hands off the controls while the light takes you
+  if(S.warp.on){ S.vel.set(0,0,0); return; }
+  // keyboard turning, always available and unbounded
+  const TURN = 2.5;
+  if(held.ArrowLeft)  S.yaw += TURN*dt;
+  if(held.ArrowRight) S.yaw -= TURN*dt;
+  // all four arrows look; the letter keys do the walking
+  if(held.ArrowUp   || held.PageUp)   S.pitch = Math.min( 1.55, S.pitch + TURN*0.6*dt);
+  if(held.ArrowDown || held.PageDown) S.pitch = Math.max(-1.55, S.pitch - TURN*0.6*dt);
+
+  if(S.hidden){ S.vel.set(0,0,0); return; }
+  const f = lookDir();
+  const rx = -f.z, rz = f.x;
+  let mx=0, mz=0;
+  if(held.KeyW){ mx+=f.x; mz+=f.z; }
+  if(held.KeyS){ mx-=f.x; mz-=f.z; }
+  if(held.KeyD){ mx+=rx; mz+=rz; }
+  if(held.KeyA){ mx-=rx; mz-=rz; }
+  if(S.stick.on){
+    mx += f.x*S.stick.y + rx*S.stick.x;
+    mz += f.z*S.stick.y + rz*S.stick.x;
+  }
+  let len = Math.hypot(mx,mz);
+  if(len>1){ mx/=len; mz/=len; len=1; }
+
+  const running = ((held.ShiftLeft||held.ShiftRight)||S.touchRun) && len>0.2 && S.sta>2;
+  S.sprinting = running;
+  const spd = running ? CFG.RUN : CFG.WALK;
+  S.sta = running ? Math.max(0, S.sta-24*dt) : Math.min(100, S.sta+16*dt);
+
+  const k = Math.min(1, CFG.ACC*dt);
+  S.vel.x += (mx*spd - S.vel.x)*k;
+  S.vel.z += (mz*spd - S.vel.z)*k;
+
+  const nx = S.pos.x + S.vel.x*dt, nz = S.pos.z + S.vel.z*dt;
+  if(walkable(nx, S.pos.z)) S.pos.x = nx; else S.vel.x = 0;
+  if(walkable(S.pos.x, nz)) S.pos.z = nz; else S.vel.z = 0;
+  if(len>0) S.bob += dt*(running?13:8.5);
+
+  const nxt = rooms[S.cur+1];
+  if(nxt && inBox(nxt.box, S.pos.x, S.pos.z)) advance();
+  // a sealed door is sealed from both sides: no walking back out of floor 100
+  else if(S.cur>0 && !rooms[S.cur-1].sealed &&
+          inBox(rooms[S.cur-1].box, S.pos.x, S.pos.z)){ S.cur--; stream(); }
+}
+
+/* The trip into the castle. The light comes up through the doorway, takes the
+   whole room, and when it goes you are standing on floor 1 with the hub shut
+   behind you. Dying or finishing is the only way back to the couch. */
+function runWarp(dt){
+  const W = S.warp;
+  if(!W.on) return;
+  W.t += dt;
+  const hub = rooms[CFG.HUB];
+  if(!hub){ W.on = false; return; }
+
+  // whichever plate you pulled is the one that lights up
+  const wPane  = (S.warpWing === "prison") ? hub.pPane  : hub.warpPane;
+  const wLight = (S.warpWing === "prison") ? hub.pLight : hub.warpLight;
+
+  if(W.phase === "open"){
+    const k = Math.min(1, W.t/0.9);
+    if(wLight) wLight.intensity = k*30;
+    if(wPane)  wPane.material.opacity = k;
+    UI.white.style.opacity = Math.max(0, (W.t-0.5)/0.8);
+    if(W.t > 1.45){
+      W.phase = "through"; W.t = 0;
+      switchWing(S.warpWing);              // the screen is white: swap the world
+      UI.n.textContent = String(1 + CFG.PLAQUE - 1);
+      Snd.thud(0.9); Snd.creak();
+    }
+  }
+  else if(W.phase === "through"){
+    UI.white.style.opacity = Math.max(0, 1 - W.t/1.0);
+    if(W.t > 1.0){
+      UI.white.style.opacity = 0;
+      W.on = false; W.phase = "";
+      say(S.wing === "prison"
+          ? "Floor 1 of the Prison. The gate you came through is not there any more."
+          : "Floor 1. The way you came in is not there any more.", 4400);
+      fireEvents(rooms[1]);
+    }
+  }
+}
+
+/* One of the two plates on the hub wall has been pulled, the screen is white,
+   and nobody can see anything: so the whole hundred floors behind the other
+   plate are torn down and the chosen hundred laid in their place. The hub is
+   rebuilt along with them and sealed, which is why you cannot walk back. */
+function switchWing(wing){
+  S.wing = wing || "castle";
+  for(let i=0;i<rooms.length;i++){
+    const g = rooms[i].group;
+    if(g){ world.remove(g); disposeWorld(g); }
+  }
+  S.hidden = null;                       // every closet object just stopped existing
+  generate(S.seed ^ (S.wing === "prison" ? 0x5eed11 : 0), S.wing);
+  for(let i=0;i<rooms.length;i++){ rooms[i].slamming = false; rooms[i].sealed = false; }
+  const hub = rooms[CFG.HUB];
+  hub.opened = false;
+  hub.sealed = true;                     // and it stays shut
+  S.cur = 1;
+  const f1 = rooms[1];
+  S.pos.set(f1.p.x + f1.d.x*2.4, 0, f1.p.y + f1.d.y*2.4);
+  S.yaw = Math.atan2(-f1.d.x, -f1.d.y);
+  S.vel.set(0,0,0);
+  clearEvent();
+  stream();
+}
+
+/* It comes most of the way out, holds there long enough to be seen properly,
+   and folds back into the dark. The wardrobe stays ruined. */
+function runUnder(dt){
+  const U = S.under;
+  if(!U.on) return;
+  U.t += dt;
+  const cl = U.cl;
+  if(cl && underMesh){
+    const out = Math.min(1, U.t/0.3);
+    underMesh.position.set(cl.pos.x + cl.face.x*(0.4 + out*0.75), 0,
+                           cl.pos.y + cl.face.y*(0.4 + out*0.75));
+    underMesh.lookAt(S.pos.x, 2.4, S.pos.z);
+    const L = underMesh.userData;
+    if(L && L.head) L.head.rotation.z = 0.42 + Math.sin(U.t*13)*0.12;
+    if(U.t > 1.0){
+      const k = Math.min(1, (U.t-1.0)/0.7);
+      underMesh.scale.setScalar(Math.max(0.04, 1-k));
+    }
+  }
+  if(U.t > 1.75){
+    if(underMesh){ underMesh.visible = false; underMesh.scale.setScalar(1); }
+    S.under = {on:false, t:0, cl:null};
+  }
+}
+
+function advance(){
+  S.cur++;
+  UI.n.textContent = (S.cur <= CFG.HUB) ? "—" : String(S.cur + CFG.PLAQUE - 1);
+  stream();
+
+  /* Crossing into floor 100 only arms it. Shutting the door the instant the
+     player clears the threshold left them standing on the doorway tile, which
+     the seal then deletes, so they could not move in any direction while he
+     walked over. Nothing happens until they are properly in the room. */
+  /* The prison has no boss and two chases instead. One begins the moment you
+     step onto its first floor and ends the moment you step onto its last. */
+  if(S.wing === "prison"){
+    if(S.kp.on && S.cur >= CFG.CHASES[S.kp.c][1]) stopChase();
+    else if(!S.kp.on){
+      const c = inChase(S.cur);
+      if(c >= 0 && S.cur === CFG.CHASES[c][0]) startChase(c);
+    }
+    fireEvents(rooms[S.cur]);
+    return;
+  }
+
+  if(S.cur === CFG.KINGS_ROOM){ S.ks.pending = true; return; }
+  fireEvents(rooms[S.cur]);
+}
+
+
+/* ================================ events ================================ */
+function fireEvents(r){
+  if(S.ev.kind || r.eventFired || !r.events.length) return;
+  r.eventFired = true;
+  const kind = r.events[0];
+  S.ev = {kind:kind, phase:"warn", t:0, room:r.i, pass:0, path:null, dist:0, total:0};
+
+  if(isPass(kind)){
+    Snd.startRumble();
+    if(!S.seen[kind]){
+      S.seen[kind] = true;
+      say(WARN[kind] || "Something is coming up the passage. Get into a wardrobe.", 5600);
+    }
+  }
+  else if(arch(kind)==="stare"){
+    S.ev.phase = "active";
+    // hung on a side wall, at head height, facing across the floor
+    const side = (Math.random()<0.5) ? 1 : -1;
+    const t = 0.34 + Math.random()*0.34;
+    const at = r.p.clone().addScaledVector(r.d, r.along*t)
+                          .addScaledVector(r.perp, side*(r.across/2 - 0.2));
+    const SM = stareMesh();
+    SM.position.set(at.x, 2.25, at.y);
+    SM.rotation.set(0, Math.atan2(-r.perp.x*side, -r.perp.y*side), 0);
+    SM.visible = true;
+    Snd.hiss();
+    if(!S.seen[kind]){ S.seen[kind]=true; say(WARN[kind], 5000); }
+  }
+  else if(arch(kind)==="behind"){ S.ev.phase = "wait"; }
+}
+
+function updateEvents(dt){
+  const ev = S.ev;
+  if(!ev.kind) return;
+  ev.t += dt;
+
+  if(isPass(ev.kind)){
+    if(ev.phase==="warn"){
+      S.flicker = 0.25 + Math.random()*0.85;
+      if(ev.t > CFG.WARN){ ev.phase="run"; ev.t=0; Snd.stopRumble(); startPass(ev, 1); }
+    } else if(ev.phase==="run"){
+      S.flicker = 0.08 + Math.random()*0.3;
+      moveSurge(dt, ev);
+    } else if(ev.phase==="between"){
+      S.flicker = 0.18 + Math.random()*0.5;
+      if(ev.t > 1.25){ ev.phase="run"; ev.t=0; startPass(ev, (ev.pass%2) ? -1 : 1); }
+    } else if(ev.phase==="done"){
+      if(ev.t > 1.6){
+        ramMesh.visible=false; volleyMesh.visible=false;
+        if(lungeMesh) lungeMesh.visible=false;
+        if(skitterMesh) skitterMesh.visible=false;
+        clearEvent();
+      }
+    }
+  }
+
+  else if(arch(ev.kind)==="stare"){
+    const SM = stareMesh();
+    let staring = false;
+    if(S.cur === ev.room && !S.hidden){
+      const cp = Math.cos(S.pitch);
+      const dirx = -Math.sin(S.yaw)*cp, diry = Math.sin(S.pitch), dirz = -Math.cos(S.yaw)*cp;
+      let tx = SM.position.x - S.pos.x;
+      let ty = SM.position.y - (S.pos.y+CFG.EYE);
+      let tz = SM.position.z - S.pos.z;
+      const tl = Math.hypot(tx,ty,tz) || 1;
+      const dot = (dirx*tx + diry*ty + dirz*tz)/tl;
+      if(dot > 0.86){ staring = true; damage(26*dt, "You looked at it too long.", ev.kind); }
+    }
+    const L = SM.userData;
+    if(L && L.light) L.light.intensity = staring ? 2.4 : 0.9;
+    if(L && L.pupil){                      // Iris widens when it has your eyes
+      const w = staring ? 1.45 : 1.0;
+      L.pupil.scale.setScalar(w);
+      L.ball.rotation.z = Math.sin(S.t*1.7)*0.05;
+    }
+    UI.stare.style.opacity = staring ? 0.85 : 0;
+    if(S.cur > ev.room){ SM.visible=false; UI.stare.style.opacity=0; clearEvent(); }
+  }
+
+  else if(arch(ev.kind)==="behind"){
+    const BM = behindMesh();
+    const small = (ev.kind==="MUTTER");
+    const BY = small ? 0.0 : 1.85;        // Mutter is on the floor, not at head height
+    const BDIST = small ? 2.15 : 3.0;     // and closer in, being so much smaller
+    const BDROP = small ? 0.3 : 0.9;
+    if(ev.phase==="wait"){
+      if(ev.t > 2.2){
+        ev.phase="show"; ev.t=0;
+        const ang = S.yaw + Math.PI + (Math.random()-0.5)*1.1;
+        BM.position.set(S.pos.x - Math.sin(ang)*BDIST, BY, S.pos.z - Math.cos(ang)*BDIST);
+        BM.visible = true;
+        Snd.hiss(); Snd.step(0.5);
+        if(!S.seen[ev.kind]){ S.seen[ev.kind]=true; say(WARN[ev.kind], 4200); }
+      }
+    } else if(ev.phase==="show"){
+      /* A small thing on the floor turns on the spot and cranes up with its
+         head. Pointing the whole body at your eyes would lay it on its back. */
+      if(small) BM.rotation.set(0, Math.atan2(S.pos.x-BM.position.x, S.pos.z-BM.position.z), 0);
+      else      BM.lookAt(S.pos.x, S.pos.y+CFG.EYE, S.pos.z);
+      const MD = BM.userData;
+      if(MD && MD.mouth) MD.mouth.scale.y = 0.75 + Math.abs(Math.sin(S.t*14))*0.5;
+      const dir = lookDir();
+      const dx = BM.position.x-S.pos.x, dz = BM.position.z-S.pos.z;
+      const dl = Math.hypot(dx,dz)||1;
+      const dot = (dx*dir.x + dz*dir.z)/dl;
+      if(dot > 0.9 || S.hidden){
+        ev.phase = "linger"; ev.t = 0;
+        Snd.hiss();
+      }
+      else if(ev.t > 3.6){
+        BM.visible=false;
+        damage(28, "It got tired of standing there.", ev.kind);
+        if(!S.dead) jumpscare(ev.kind, 950);
+        clearEvent();
+      }
+    } else if(ev.phase==="linger"){
+      if(small) BM.rotation.set(0, Math.atan2(S.pos.x-BM.position.x, S.pos.z-BM.position.z), 0);
+      else      BM.lookAt(S.pos.x, S.pos.y+CFG.EYE, S.pos.z);
+      const k = Math.max(0, (ev.t - CFG.CLATTER_HOLD*0.66) / (CFG.CLATTER_HOLD*0.34));
+      BM.position.y = BY - k*BDROP;
+      BM.scale.setScalar(Math.max(0.05, 1 - k*0.85));
+      if(ev.t > CFG.CLATTER_HOLD){
+        BM.visible = false;
+        BM.position.y = BY;
+        BM.scale.setScalar(1);
+        clearEvent();
+      }
+    }
+  }
+}
+
+/* Which body the current rule is wearing. */
+function runnerMesh(){
+  const k = S.ev.kind;
+  if(k==="VOLLEY")  return volleyMesh;
+  if(k==="LUNGE")   return lungeMesh;
+  if(k==="SKITTER") return skitterMesh;
+  return ramMesh;
+}
+function stareMesh(){  return (S.ev.kind==="IRIS")   ? irisMesh   : portraitMesh; }
+function behindMesh(){ return (S.ev.kind==="MUTTER") ? mutterMesh : clatterMesh; }
+
+const DEATH = {
+  RAM:"The ram went straight through you.",
+  VOLLEY:"Volley went straight through you.",
+  LUNGE:"Lunge went straight through you.",
+  SKITTER:"The wave went straight over you."
+};
+const WARN = {
+  RAM:"Something heavy is being pushed up the passage. Get into a wardrobe.",
+  VOLLEY:"Bowstrings, above you. Volley looses four times. Do not step out early.",
+  PORTRAIT:"A portrait on the wall. Do not look straight at it.",
+  CLATTER:"Armour, right behind you. Turn and face it, fast.",
+  LUNGE:"Something is running the block on far too many legs. Get in a wardrobe.",
+  SKITTER:"They come in waves. Four of them. Do not step out early.",
+  IRIS:"An eye, grown into the wall. Do not look straight at it.",
+  MUTTER:"Something small is whispering down by your heels. Turn round and look at it."
+};
+
+function startPass(ev, sign){
+  /* A pass shoves every door in its stretch open as it goes, which is how the
+     chapters did it. The one door it must never touch is the golden door on
+     floor 100: that one only ever opens with the key. */
+  const a = Math.max(0, ev.room-2);
+  const b = Math.min(CFG.KINGS_ROOM-1, ev.room+3);
+  const pts = [new THREE.Vector3(rooms[a].p.x, 0, rooms[a].p.y)];
+  for(let i=a;i<=b;i++){
+    if(i === CFG.KINGS_ROOM) continue;
+    if(!rooms[i].opened){ rooms[i].opened = true; walkBoxes.push(doorwayBox(rooms[i])); }
+    pts.push(new THREE.Vector3(rooms[i].exitPos.x, 0, rooms[i].exitPos.y));
+  }
+  if(pts.length < 2) pts.push(new THREE.Vector3(rooms[a].exitPos.x, 0, rooms[a].exitPos.y));
+  if(sign < 0) pts.reverse();
+  let total = 0;
+  for(let i=1;i<pts.length;i++) total += pts[i].distanceTo(pts[i-1]);
+  ev.path = pts; ev.total = total; ev.dist = 0; ev.pass++;
+  runnerMesh().visible = true;
+  Snd.thud(0.85);
+}
+
+function moveSurge(dt, ev){
+  ev.dist += 26*dt;
+  const RM = runnerMesh();
+  if(ev.dist >= ev.total){
+    RM.visible = false;
+    const maxPass = (arch(ev.kind)==="fourpass") ? 4 : 1;
+    if(ev.pass < maxPass){ ev.phase="between"; ev.t=0; }
+    else {
+      ev.phase="done"; ev.t=0; Snd.thud(0.45);
+      if(S.hidden) say("Clear. Step out.", 2400);
+    }
+    return;
+  }
+  let rem = ev.dist;
+  const pts = ev.path;
+  let px = pts[0].x, pz = pts[0].z, hx = 0, hz = -1;
+  for(let i=1;i<pts.length;i++){
+    const seg = pts[i].distanceTo(pts[i-1]);
+    if(rem <= seg){
+      const u = rem/seg;
+      px = pts[i-1].x + (pts[i].x-pts[i-1].x)*u;
+      pz = pts[i-1].z + (pts[i].z-pts[i-1].z)*u;
+      hx = (pts[i].x-pts[i-1].x)/seg; hz = (pts[i].z-pts[i-1].z)/seg;
+      break;
+    }
+    rem -= seg; px = pts[i].x; pz = pts[i].z;
+  }
+  RM.position.set(px, 0, pz);
+  RM.rotation.y = Math.atan2(hx, hz);
+  if(RM.userData && RM.userData.chips){
+    for(let i=0;i<RM.userData.chips.length;i++){
+      const c = RM.userData.chips[i];
+      c.rotation.x += dt*(2+i*0.3); c.rotation.y += dt*(1.5+i*0.2);
+    }
+  }
+  if(!S.hidden && Math.hypot(px-S.pos.x, pz-S.pos.z) < 4.2)
+    die(DEATH[S.ev.kind] || "It went straight through you.", S.ev.kind);
+}
+
+/* -------------------------------- Keeper --------------------------------- */
+/* The prison's answer to a boss, twice over. Rather than one room you have to
+   survive, there are ten you have to cross with him behind you. He walks the
+   chain of doorways as a single number, so he never gets stuck on a chest or
+   lost in a cell, and he stops dead at the far end of his stretch. */
+function chainS(i, x, z){
+  const r = rooms[i];
+  if(!r || r.s0 === undefined) return 0;
+  const ex = r.exitPos.x - r.p.x, ez = r.exitPos.y - r.p.y;
+  const L = Math.hypot(ex, ez) || 1;
+  const t = ((x - r.p.x)*ex + (z - r.p.y)*ez) / L;
+  return r.s0 + Math.max(0, Math.min(r.sLen, t));
+}
+function chainPos(sv){
+  let i = 0;
+  while(i < CFG.TOTAL-1 && sv > rooms[i].s0 + rooms[i].sLen) i++;
+  const r = rooms[i];
+  const t = Math.max(0, Math.min(r.sLen, sv - r.s0)) / r.sLen;
+  return {x: r.p.x + (r.exitPos.x-r.p.x)*t, z: r.p.y + (r.exitPos.y-r.p.y)*t, i:i};
+}
+
+function startChase(c){
+  const K = S.kp;
+  K.on = true; K.c = c; K.grace = 1.8;
+  K.s = chainS(S.cur, S.pos.x, S.pos.z) - 9.0;
+  K.gait = 0; K.stepT = 0; K.dist = 99;
+  if(keeperMesh) keeperMesh.visible = true;
+  if(S.hidden) leaveCloset();
+  Snd.droneStart(); Snd.droneSet(0.35); Snd.bell();
+  const hi = CFG.CHASES[c][1] + CFG.PLAQUE - 1;
+  say(S.seen.KEEPER
+      ? "Chains again. Run. Floor " + hi + " is the end of it."
+      : "Chains coming up the block behind you. That is the Keeper. Run \u2014 a "
+        + "wardrobe will not save you, and every gate is open as far as floor "
+        + hi + ".", 6400);
+  S.seen.KEEPER = true;
+}
+
+function updateKeeper(dt){
+  const K = S.kp;
+  if(!K.on || S.dead || S.won) return;
+  if(K.grace > 0) K.grace -= dt;
+
+  const ps = chainS(S.cur, S.pos.x, S.pos.z);
+  let speed = CFG.KP_SPEED;
+  if(ps - K.s < 6) speed = CFG.KP_CLOSE;
+  if(K.grace > 0) speed *= 0.35;
+  K.s += speed*dt;
+  if(K.s > ps) K.s = ps;                 // he arrives at you, never past you
+  const gap = Math.max(0, ps - K.s);
+  K.dist = gap;
+
+  const at = chainPos(K.s);
+  K.gait += dt*speed*1.4;
+  if(keeperMesh){
+    keeperMesh.position.set(at.x, Math.abs(Math.sin(K.gait))*0.07, at.z);
+    const dx = S.pos.x - at.x, dz = S.pos.z - at.z;
+    const dl = Math.hypot(dx,dz) || 1;
+    keeperMesh.rotation.y = Math.atan2(dx/dl, dz/dl);
+    const L = keeperMesh.userData, sw = Math.sin(K.gait);
+    if(L.legL){ L.legL.rotation.x = sw*0.55;  L.legR.rotation.x = -sw*0.55; }
+    if(L.armL){ L.armL.rotation.x = -sw*0.40; L.armR.rotation.x = sw*0.40; }
+    if(L.head)  L.head.rotation.z = Math.sin(K.gait*0.7)*0.07;
+  }
+
+  K.stepT -= dt;
+  const near = Math.max(0, 1 - gap/26);
+  if(K.stepT <= 0){ K.stepT = 0.4; Snd.step(near); }
+  Snd.droneSet(0.14 + near*0.7);
+  UI.near.style.opacity = Math.min(0.9, Math.max(0, 1 - gap/9)) * 0.9;
+  S.flicker = 0.45 + Math.random()*0.5;
+
+  if(K.grace <= 0 && gap < CFG.KP_REACH)
+    damage(34*dt, "The Keeper caught up with you.", "KEEPER");
+}
+
+function stopChase(){
+  const K = S.kp;
+  if(!K.on) return;
+  K.on = false; K.c = -1;
+  if(keeperMesh) keeperMesh.visible = false;
+  Snd.droneStop();
+  UI.near.style.opacity = 0;
+  S.flicker = 1;
+  say("The chains stopped at the gate. He does not come past it.", 4200);
+}
+
+/* ------------------------------- Kingsman -------------------------------- */
+/* Floor 100 and nowhere else. He is already on the throne when you come in,
+   the door shuts behind you, and he gets up. */
+/* How far into the throne room the player has come, measured off its near wall. */
+function throneDepth(){
+  const r = rooms[CFG.KINGS_ROOM];
+  if(!r) return 0;
+  return (S.pos.x - r.p.x)*r.d.x + (S.pos.z - r.p.y)*r.d.y;
+}
+
+function updateThroneArm(dt){
+  if(S.wing === "prison") return;              // no throne down here
+  if(!S.ks.pending) return;
+  if(S.cur !== CFG.KINGS_ROOM){ S.ks.pending = false; return; }
+  if(throneDepth() < CFG.THRONE_IN) return;
+  S.ks.pending = false;
+  enterThroneRoom();
+}
+
+function enterThroneRoom(){
+  const prev = rooms[CFG.KINGS_ROOM-1];
+  if(prev){
+    prev.opened = false;
+    prev.slamming = true;
+    prev.sealed = true;            // and the walkbox for it goes with stream()
+  }
+  stream();
+  /* Belt and braces. If the seal ever leaves the player off every walkbox they
+     would be stuck on the spot with no way out, so put them back on their feet
+     a few paces inside the room. */
+  if(!walkable(S.pos.x, S.pos.z)){
+    const r = rooms[CFG.KINGS_ROOM];
+    S.pos.set(r.p.x + r.d.x*(CFG.THRONE_IN+0.6), 0,
+              r.p.y + r.d.y*(CFG.THRONE_IN+0.6));
+    S.vel.set(0,0,0);
+  }
+  Snd.thud(1.0); Snd.creak(); Snd.thud(0.8);
+  startKingsman();
+  say("The door swings shut behind you. Fifteen lockers, one golden key, and he is already up.", 6600);
+}
+
+function startKingsman(){
+  const r = rooms[CFG.KINGS_ROOM];
+  const K = S.ks;
+  K.on = true; K.done = false; K.grace = 2.4; K.risen = 0;
+  K.x = r.center.x; K.z = r.center.y; K.gait = 0; K.stepT = 0;
+  kingsMesh.visible = true;
+  kingsMesh.position.set(K.x, 1.75, K.z);        // sitting, then stands
+  Snd.droneStart(); Snd.droneSet(0.3);
+  S.seen.KINGSMAN = true;
+}
+
+function updateKingsman(dt){
+  const K = S.ks;
+  if(!K.on) return;
+  if(S.cur !== CFG.KINGS_ROOM) return;           // he never leaves this floor
+  const r = rooms[CFG.KINGS_ROOM];
+
+  // getting off the chair: he rises out of it before he starts walking
+  K.risen = Math.min(1, K.risen + dt*0.7);
+  if(K.grace > 0) K.grace -= dt;
+
+  const dx = S.pos.x - K.x, dz = S.pos.z - K.z;
+  const dl = Math.hypot(dx, dz) || 1;
+  K.dist = dl;
+
+  if(K.risen >= 1){
+    let speed = (dl < 4.0) ? CFG.KS_CLOSE : CFG.KS_SPEED;
+    if(K.grace > 0) speed *= 0.3;
+    const step = Math.min(dl, speed*dt);
+    K.x += dx/dl*step; K.z += dz/dl*step;
+    const ins = r.inset;
+    K.x = Math.max(ins.x0+0.6, Math.min(ins.x1-0.6, K.x));
+    K.z = Math.max(ins.z0+0.6, Math.min(ins.z1-0.6, K.z));
+    K.gait += dt*speed*1.3;
+  }
+
+  const sit = (1 - K.risen) * 1.75;
+  kingsMesh.position.set(K.x, sit + Math.abs(Math.sin(K.gait))*0.07, K.z);
+  kingsMesh.rotation.y = Math.atan2(dx/dl, dz/dl);
+  const L = kingsMesh.userData, sw = Math.sin(K.gait);
+  if(L.legL){ L.legL.rotation.x = sw*0.5;  L.legR.rotation.x = -sw*0.5; }
+  if(L.armL){ L.armL.rotation.x = -sw*0.34; L.armR.rotation.x = sw*0.34; }
+  if(L.head)  L.head.rotation.y = Math.sin(K.gait*0.5)*0.1;
+
+  K.stepT -= dt;
+  const near = Math.max(0, 1 - dl/22);
+  if(K.risen >= 1 && K.stepT <= 0){ K.stepT = 0.44; Snd.step(near); }
+  Snd.droneSet(0.12 + near*0.6);
+  UI.near.style.opacity = Math.min(0.9, Math.max(0, 1 - dl/10)) * 0.9;
+
+  if(K.grace <= 0 && K.risen >= 1 && dl < CFG.KS_REACH)
+    damage(30*dt, "The Kingsman put you off his floor.", "KINGSMAN");
+}
+
+function stopKingsman(){
+  const K = S.ks;
+  if(!K.on) return;
+  K.on = false; K.done = true;
+  if(kingsMesh) kingsMesh.visible = false;
+  Snd.droneStop();
+  UI.near.style.opacity = 0;
+}
+
+
+/* ================================ damage ================================ */
+function damage(amt, reason, by){
+  if(S.dead || S.won) return;
+  if(by) S.killer = by;
+  S.hp -= amt; S.lastHurt = S.t;
+  if(amt > 5) flashHurt();
+  if(S.hp <= 0){ S.hp = 0; die(reason, by); }
+}
+function die(reason, by){
+  if(S.dead || S.won) return;
+  S.dead = true; S.running = false;
+  Snd.stopRumble(); Snd.droneStop();
+  S.ks.on = false;
+  S.kp.on = false;
+  if(keeperMesh) keeperMesh.visible = false;
+  UI.near.style.opacity = 0;
+  unlockPointer(); updateLookHint();
+  UI.dead.querySelector(".cause").textContent = reason;
+  UI.dead.querySelector(".stat").textContent =
+    (S.cur <= CFG.HUB) ? "Did not make it out of the hub."
+                       : "Reached floor " + (S.cur + CFG.PLAQUE - 1) + " of 100 \u00b7 "
+                         + (S.wing === "prison" ? "the Prison" : "the Castle");
+
+  const kind = by || S.killer || null;
+  S.killer = kind;
+  if(kind) jumpscare(kind, 1250, function(){ UI.dead.classList.remove("hide"); });
+  else { Snd.scream(); UI.dead.classList.remove("hide"); }
+}
+function win(){
+  S.won = true; S.running = false;
+  stopKingsman();
+  Snd.stopRumble();
+  UI.n.textContent = String(CFG.KINGS_ROOM);
+  unlockPointer(); updateLookHint();
+  if(keeperMesh) keeperMesh.visible = false;
+  UI.won.querySelector(".stat").textContent =
+    (S.wing === "prison") ? "The Prison cleared. One hundred floors."
+                          : "The Castle cleared. One hundred floors.";
+  UI.won.classList.remove("hide");
+}
+
+
+/* ================================ streaming ================================ */
+function stream(){
+  for(let i=0;i<CFG.TOTAL;i++){
+    const r = rooms[i], near = Math.abs(i-S.cur) <= 2;
+    if(near && !r.group) buildRoom(r);
+    if(r.group) r.group.visible = near;
+  }
+  walkBoxes = []; blockers = [];
+  const lo = Math.max(0,S.cur-3), hi = Math.min(CFG.TOTAL-1, S.cur+3);
+  for(let i=lo;i<=hi;i++){
+    const r = rooms[i];
+    walkBoxes.push(r.inset);
+    if(r.opened) walkBoxes.push(doorwayBox(r));
+    // a cell is only ground you can stand on when there is a way into it
+    if(r.cell && r.cellOpen){
+      walkBoxes.push(r.cellInset);
+      walkBoxes.push(cellGapBox(r));
+    }
+    const axis = r.d;
+    for(let k=0;k<r.closets.length;k++)
+      blockers.push(orientedBox(r.closets[k].pos, axis, 1.6+0.7, 1.14+0.7));
+    for(let k=0;k<r.furniture.length;k++)
+      blockers.push(orientedBox(r.furniture[k].pos, axis, 1.3+0.7, 0.62+0.7));
+  }
+}
+
+/* ================================ loop ================================ */
+let last = performance.now();
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now-last)/1000);
+  last = now;
+  if(!S.running){ renderer.render(scene, camera); return; }
+  S.t += dt;
+
+  updatePlayer(dt);
+  runWarp(dt);
+  runUnder(dt);
+  updateThroneArm(dt);
+  updateEvents(dt);
+  updateKingsman(dt);
+  updateKeeper(dt);
+
+  if(S.t - S.lastHurt > 11 && S.hp > 0 && S.hp < 100) S.hp = Math.min(100, S.hp + 3.2*dt);
+
+  /* Anything that makes a pass takes the lights with it, and so does a chase.
+     This test used to name the castle's two by name, so down in the prison the
+     lamps stayed rock steady while Lunge came up the block: the one warning
+     you get, gone. It asks the rule now, not the creature. */
+  const surging = isPass(S.ev.kind) || S.kp.on;
+  if(!surging || S.ev.phase==="done") S.flicker += (1 - S.flicker)*Math.min(1, dt*3);
+
+  // animate doors and wardrobes near the player
+  for(let i=Math.max(0,S.cur-2); i<=Math.min(CFG.TOTAL-1,S.cur+2); i++){
+    const r = rooms[i];
+    if(r.doorPivot){
+      const tgt = r.opened ? 1.88 : 0;
+      r.doorAngle += (tgt - r.doorAngle)*Math.min(1, dt*(r.slamming ? 30 : 5.5));
+      r.doorPivot.rotation.y = r.baseRot + r.doorAngle;
+    }
+    for(let k=0;k<r.lockers.length;k++){
+      const lk = r.lockers[k];
+      if(!lk.pivot) continue;
+      lk.angle += ((lk.open?1.35:0) - lk.angle)*Math.min(1, dt*6);
+      lk.pivot.rotation.y = -lk.angle;
+    }
+    for(let k=0;k<r.closets.length;k++){
+      const cl = r.closets[k];
+      if(!cl.pivot) continue;
+      const ct = cl.open ? ((S.hidden===cl) ? CFG.AJAR : 1.7) : 0;
+      cl.angle += (ct - cl.angle)*Math.min(1, dt*7);
+      cl.pivot.rotation.y = -cl.angle;
+      /* An Understudy that has not gone off yet shakes. It makes no sound at
+         all: the claw marks and the movement are the warning, and they are
+         enough on their own. */
+      if(cl.under && !cl.spent){
+        const j = Math.sin(S.t*31 + k) * 0.045 + Math.sin(S.t*53)*0.018;
+        cl.pivot.rotation.y = -cl.angle + j;
+        if(cl.group){
+          cl.group.position.x = cl.baseX + Math.sin(S.t*37 + k)*0.016;
+          cl.group.position.z = cl.baseZ + Math.cos(S.t*43 + k)*0.016;
+        }
+      } else if(cl.under && cl.spent && cl.group){
+        cl.group.position.x = cl.baseX; cl.group.position.z = cl.baseZ;
+      }
+    }
+  }
+
+  if(S.hidden){
+    camera.position.set(S.hidden.pos.x, 1.45 + Math.sin(S.t*2.1)*0.012, S.hidden.pos.y);
+  } else {
+    const speed = Math.hypot(S.vel.x, S.vel.z);
+    const amp = Math.min(1, Math.max(speed/4, S.cineBob));
+    const sh = S.camShake;
+    camera.position.set(S.pos.x + sh, CFG.EYE + Math.sin(S.bob)*0.045*amp + sh*0.6, S.pos.z);
+  }
+  camera.rotation.set(S.pitch, S.yaw, 0);
+
+  // hand the nine lights to the nearest sconces, your own floor first
+  const want = [];
+  for(const ri of [S.cur, S.cur+1, S.cur-1]){
+    const r = rooms[ri];
+    if(!r || !r.lampSpots) continue;
+    const bias = (ri === S.cur) ? 0 : 7;
+    for(let q=0;q<r.lampSpots.length;q++){
+      const sp = r.lampSpots[q];
+      want.push({p:sp, pal:r.pal, d:Math.hypot(sp.x-S.pos.x, sp.z-S.pos.z) + bias});
+    }
+  }
+  want.sort(function(a,b){ return a.d - b.d; });
+  for(let k=0;k<lamps.length;k++){
+    const w = want[k];
+    if(!w){ lamps[k].intensity = 0; continue; }
+    lamps[k].position.copy(w.p);
+    lamps[k].color.setHex(PAL[w.pal].lamp);
+    // every fire breathes at its own rate, so no corridor is evenly lit
+    const fl = 0.84 + Math.sin(S.t*(6.1+k*1.3) + k*2.3)*0.1
+                    + Math.sin(S.t*(17+k*2.7) + k)*0.05;
+    let inten = (surging ? fl*S.flicker : fl) * 0.95;
+    inten *= (1 - S.blend);
+    lamps[k].intensity = inten;
+  }
+  // and the fires themselves gutter, and go out when the lamps do
+  const litNow = (!surging || S.flicker > 0.45) && S.blend < 0.5;
+  for(const ri of [S.cur-1, S.cur, S.cur+1]){
+    const r = rooms[ri];
+    if(!r) continue;
+    if(r.bulbs) for(let q=0;q<r.bulbs.length;q++)
+      r.bulbs[q].material = litNow ? (r.pal===2 ? MAT.glow2 : MAT.glow) : MAT.off;
+    if(r.flames) for(let q=0;q<r.flames.length;q++){
+      const fm = r.flames[q];
+      fm.visible = litNow;
+      const w2 = 0.82 + Math.sin(S.t*(9+q*2.1) + q*1.7)*0.16 + Math.sin(S.t*23+q)*0.06;
+      fm.scale.set(0.9+w2*0.14, w2, 0.9+w2*0.14);
+      fm.rotation.y = S.t*0.9 + q;
+    }
+    if(r.braziers) for(let q=0;q<r.braziers.length;q++){
+      const bf = r.braziers[q];
+      const w3 = 0.86 + Math.sin(S.t*(7.5+q*1.9) + q*2.4)*0.14;
+      bf.scale.set(1, w3, 1);
+      bf.rotation.y = -S.t*0.7 + q;
+    }
+  }
+
+  // ease into and out of the blackout so it is not a hard cut
+  S.blend += ((S.blackout ? 1 : 0) - S.blend) * Math.min(1, dt*1.6);
+  torch.intensity = (1.24 + Math.sin(S.t*11)*0.045) * (1 - S.blend*0.55);
+  torch.distance   = 29 - S.blend*(29 - CFG.DARK_RANGE);
+  amb.intensity    = 0.82 * (1 - S.blend*0.94);
+  // the castle is murky; a sitting room is not
+  const inHub = (S.cur === CFG.HUB);
+  scene.fog.density = (inHub ? 0.011 : 0.027) + S.blend*0.26;
+  scene.fog.color.setHex(inHub ? 0x1d1a16 : 0x0b0a0c);
+
+  UI.hp.style.width = S.hp + "%";
+  UI.sta.style.width = S.sta + "%";
+  if(S.ks.on){
+    const tr = rooms[CFG.KINGS_ROOM];
+    let left = 0;
+    if(tr) for(let i=0;i<tr.lockers.length;i++) if(!tr.lockers[i].searched) left++;
+    UI.keys.textContent = (S.gold ? "golden key · got it" : "golden key · not yet")
+                        + "\n" + left + " of " + CFG.LOCKERS + " lockers unopened";
+  } else UI.keys.textContent = S.keys > 0 ? ("keys · " + S.keys) : "";
+  updateLookHint();
+
+  const WAY = (S.wing === "prison") ? "gate" : "door";
+  let label = null;
+  if(S.hidden) label = "Step out";
+  else {
+    const t = bestTarget();
+    if(t){
+      if(t.kind==="door"){
+        const r = t.room;
+        if(r.hub){ if(!r.opened) label = "Open the castle"; }
+        else if(S.wing==="prison" && r.i===CFG.KINGS_ROOM){
+          if(!r.opened) label = "Open the last gate";
+        }
+        else if(r.throne){ if(!r.opened) label = S.gold ? "Unlock the golden door"
+                                                        : "Locked \u00b7 golden door"; }
+        else if(!r.opened) label = r.locked
+          ? (S.keys>0 ? "Unlock floor "+(r.i+CFG.PLAQUE-1)+"'s "+WAY
+                      : "Locked \u00b7 floor "+(r.i+CFG.PLAQUE-1)+"'s "+WAY)
+          : "Open floor "+(r.i+CFG.PLAQUE-1)+"'s "+WAY;
+      } else if(t.kind==="drawer"){ if(!t.f.searched) label = "Search"; }
+      else if(t.kind==="locker"){ if(!t.lk.searched) label = "Open"; }
+      else if(t.kind==="closet"){ label = (t.cl.under && t.cl.spent) ? null : "Hide"; }
+      else if(t.kind==="prison"){ label = "Open the prison"; }
+      else label = t.label;
+    }
+  }
+  if(label && !S.touch){ UI.prompt.innerHTML = "<b>E</b> &nbsp;" + label; UI.prompt.style.opacity = 1; }
+  else UI.prompt.style.opacity = 0;
+  if(S.touch && UI.act && UI.act.firstChild){
+    UI.act.firstChild.innerHTML = label ? label.replace(" \u00b7 ", "<br>") : "&middot;";
+    UI.act.classList.toggle("idle", !label);
+  }
+
+  renderer.render(scene, camera);
+}
+
+/* ================================ boot ================================ */
+function disposeWorld(g){
+  g.traverse(function(o){
+    if(o.geometry) o.geometry.dispose();
+    if(o.material && o.material.map && SHARED_TEX.indexOf(o.material.map) === -1)
+      o.material.map.dispose();
+  });
+}
+
+function startRun(seed, wing){
+  S.wing = wing || "castle";
+  if(world){ scene.remove(world); disposeWorld(world); }
+  world = new THREE.Group(); scene.add(world);
+  ramMesh      = makeRam();      world.add(ramMesh);
+  volleyMesh   = makeVolley();   world.add(volleyMesh);
+  portraitMesh = makePortrait(); world.add(portraitMesh);
+  clatterMesh  = makeClatter();  world.add(clatterMesh);
+  kingsMesh    = makeKingsman(); world.add(kingsMesh);
+  underMesh    = makeUnderstudy(); world.add(underMesh);
+  lungeMesh    = makeLunge();    world.add(lungeMesh);
+  skitterMesh  = makeSkitter();  world.add(skitterMesh);
+  irisMesh     = makeIris();     world.add(irisMesh);
+  mutterMesh   = makeMutter();   world.add(mutterMesh);
+  keeperMesh   = makeKeeper();   world.add(keeperMesh);
+
+  S.seed = seed|0;
+  generate(seed, wing);
+  S.cur=0; S.hp=100; S.sta=100; S.keys=0;
+  S.dead=false; S.won=false; S.hidden=null;
+  S.flicker=1; S.bob=0; S.t=0; S.lastHurt=-99; S.killer=null;
+  hideScare();
+  S.yaw=0; S.pitch=0; S.vel.set(0,0,0);
+  clearEvent();
+  Snd.droneStop();
+  S.ks = {on:false, pending:false, x:0, z:0, gait:0, stepT:0, dist:99, risen:0,
+          done:false, grace:0};
+  S.under = {on:false, t:0, cl:null};
+  S.blackout = 0; S.blend = 0; S.camShake = 0; S.cineBob = 0;
+  S.sprinting = false; S.gold = false; S.heardOnce = false;
+  S.warp = {on:false, t:0, phase:""};
+  S.warpWing = "castle";
+  S.kp = {on:false, c:-1, s:0, gait:0, stepT:0, dist:99, grace:0};
+  if(UI.white) UI.white.style.opacity = 0;
+  if(portraitMesh) portraitMesh.visible = false;
+  if(clatterMesh)  clatterMesh.visible  = false;
+  if(kingsMesh)    kingsMesh.visible    = false;
+  if(underMesh)    underMesh.visible    = false;
+  if(lungeMesh)    lungeMesh.visible    = false;
+  if(skitterMesh)  skitterMesh.visible  = false;
+  if(irisMesh)     irisMesh.visible     = false;
+  if(mutterMesh)   mutterMesh.visible   = false;
+  if(keeperMesh)   keeperMesh.visible   = false;
+  for(let i=0;i<rooms.length;i++){ rooms[i].slamming = false; rooms[i].sealed = false; }
+  S.touchRun = false;
+  stickId = null; lookId = null; stickHide();
+  const rb = document.getElementById("btnRun"); if(rb) rb.classList.remove("on");
+
+  // you start in the middle of the hub, a few paces back from the couch, with
+  // both plates on the far wall in front of you
+  const hub = rooms[CFG.HUB];
+  S.pos.set(hub.center.x - hub.d.x*7.5, 0, hub.center.y - hub.d.y*7.5);
+
+  UI.n.textContent = "—";
+  UI.stare.style.opacity = 0;
+  UI.hurt.style.opacity = 0;
+  UI.near.style.opacity = 0;
+  stream();
+  S.running = true;
+  S.locked = (document.pointerLockElement === canvas);
+  S.gotKey = false;
+  focusGame();
+  updateLookHint();
+  say("Three doors on the far wall. Two of them open.", 4200);
+}
+
+function restart(){
+  UI.dead.classList.add("hide");
+  UI.won.classList.add("hide");
+  startRun((Math.random()*1e9)|0);
+  lockPointer();
+}
+
+document.getElementById("startBtn").addEventListener("click", function(){
+  Snd.resume();
+  focusGame();
+  UI.title.classList.add("hide");
+  startRun((Math.random()*1e9)|0);
+  lockPointer();
+});
+document.getElementById("againBtn").addEventListener("click", function(){ Snd.resume(); restart(); });
+document.getElementById("wonBtn").addEventListener("click", function(){ Snd.resume(); restart(); });
+
+window.addEventListener("error", function(ev){
+  const box = document.getElementById("crash");
+  if(!box) return;
+  box.textContent = "Crash: " + (ev.message || "unknown") +
+    (ev.lineno ? "  (line " + ev.lineno + ")" : "");
+  box.style.display = "block";
+});
+
+const loading = document.getElementById("loading");
+if(loading) loading.style.display = "none";
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
