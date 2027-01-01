@@ -667,7 +667,20 @@ function labelTex(main, sub, dead){
   g.strokeStyle = dead ? "#4a443a" : "#8a7550"; g.lineWidth=5; g.strokeRect(7,7,498,146);
   g.textAlign="center"; g.textBaseline="middle";
   g.fillStyle = dead ? "#6e675c" : "#e6c98c";
-  g.font = "bold 58px Georgia,serif";
+  /* The plate is a fixed 512 wide, so a long enough name runs off the end of
+     it: THE WAREHOUSE came out as "HE WAREHOUS". Rather than pick a smaller
+     size by hand and have the next long name break it again, the text is
+     measured and stepped down until it fits, stopping well short of the
+     border rather than right up against it. Short names are untouched. */
+  let px = 58;
+  if(g.measureText){
+    g.font = "bold " + px + "px Georgia,serif";
+    while(px > 30 && g.measureText(main).width > 424){
+      px -= 2;
+      g.font = "bold " + px + "px Georgia,serif";
+    }
+  }
+  g.font = "bold " + px + "px Georgia,serif";
   g.fillText(main, 256, sub ? 66 : 80);
   if(sub){
     g.fillStyle = dead ? "#5c564c" : "#a2906a";
@@ -1148,10 +1161,13 @@ function generate(seed, wing){
     if(room.hub){
       /* The hub has no wardrobes and nothing to search. It is a sitting room
          with a couch in it, and a second door that does not open. */
-      // three plates on the far wall: the prison on the left, the castle in
-      // the middle, the attic on the right
+      /* Four doors along the far wall now: the prison on the left, the
+         castle in the middle, the attic to its right, and past that the
+         warehouse, which is boarded over and does not open. The hub wall is
+         24 across, so the fourth sits comfortably inside it. */
       room.attic  = p.clone().addScaledVector(d, along).addScaledVector(perp,  4.4);
       room.prison = p.clone().addScaledVector(d, along).addScaledVector(perp, -4.4);
+      room.ware   = p.clone().addScaledVector(d, along).addScaledVector(perp,  8.8);
       rooms.push(room);
       p = best.ep; d = best.nd; dims = nextDims;
       continue;
@@ -1911,6 +1927,7 @@ function buildRoom(room){
   if(room.throne) g.add(makeThrone(room));
   if(room.hub)    g.add(makeAtticDoor(room));
   if(room.hub)    g.add(makePrisonGate(room));
+  if(room.hub)    g.add(makeWarehouseDoor(room));
   if(room.hub){
     /* Behind the castle door there is no room, just light. The pane covers the
        whole opening so the floor beyond it is never visible, and it only turns
@@ -2169,6 +2186,54 @@ function makeSittingRoom(room){
 
 /* The second door on the hub wall. There is no opening cut behind it, so it
    is not a door at all: it is a sign saying a floor is on its way. */
+/* The warehouse door. Boarded over, the way the attic's was before it opened:
+   the same door underneath, with planks nailed across it and a plate gone grey.
+   Nothing offers it, nothing opens it, and there is no light behind it. When
+   the warehouse is finished this becomes an ordinary door and the boards come
+   off, exactly as they did upstairs. */
+function makeWarehouseDoor(room){
+  const g = new THREE.Group();
+  const nd = room.nd, a = room.ware;
+  const inward = new THREE.Vector3(-nd.x, 0, -nd.y);
+  g.position.set(a.x + inward.x*0.14, 0, a.y + inward.z*0.14);
+  g.rotation.y = Math.atan2(-nd.x, -nd.y);
+
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(CFG.DW+0.24, CFG.DH+0.2, 0.1), MAT.stoneM);
+  frame.position.set(0, CFG.DH/2, -0.06); g.add(frame);
+  const leaf = new THREE.Mesh(new THREE.BoxGeometry(CFG.DW, CFG.DH, 0.09), MAT.wood);
+  leaf.position.y = CFG.DH/2; g.add(leaf);
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(CFG.DW*0.6, CFG.DH*0.36, 0.03), MAT.wood2);
+  panel.position.set(0, CFG.DH*0.68, 0.06); g.add(panel);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.08,8,6), MAT.brass);
+  knob.position.set(CFG.DW*0.36, 1.05, 0.1); g.add(knob);
+
+  /* The boards, nailed on at angles by somebody in a hurry, with the nail
+     heads showing. Five of them, crossing, so none of the door is reachable. */
+  const lay = [[0.52, 0.16], [1.28, -0.12], [2.04, 0.09], [2.72, -0.07], [1.66, 1.42]];
+  for(let k=0;k<lay.length;k++){
+    const [y, tilt] = lay[k];
+    const w = CFG.DW + 0.52 + (k%2)*0.18;
+    const brd = new THREE.Mesh(new THREE.BoxGeometry(w, 0.3, 0.07), MAT.wood2);
+    brd.position.set((k%2 ? 0.06 : -0.05), y, 0.12);
+    brd.rotation.z = tilt;
+    g.add(brd);
+    for(const nx of [-w*0.40, w*0.40]){
+      const nail = new THREE.Mesh(new THREE.SphereGeometry(0.035,6,5), MAT.brass);
+      nail.position.set((k%2 ? 0.06 : -0.05) + nx*Math.cos(tilt),
+                        y + nx*Math.sin(tilt), 0.16);
+      g.add(nail);
+    }
+  }
+
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.5,0.47),
+    new THREE.MeshBasicMaterial({map:labelTex("THE WAREHOUSE","coming soon",true),
+                                 transparent:true}));
+  plate.position.set(0, CFG.DH+0.62, 0.1); g.add(plate);
+  // kept on the room, so the day the boards come off there is one thing to find
+  room.wareDoor = g;
+  return g;
+}
+
 function makeAtticDoor(room){
   const g = new THREE.Group();
   const nd = room.nd, a = room.attic;
@@ -7154,7 +7219,7 @@ function startRun(seed, wing){
   S.gotKey = false;
   focusGame();
   updateLookHint();
-  say("Three doors on the far wall. All three of them open now.", 4200);
+  say("Four doors on the far wall. One of them is boarded shut.", 4200);
 }
 
 function restart(){
